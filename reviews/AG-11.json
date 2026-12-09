@@ -4,7 +4,7 @@
   "agent": "AG-11",
   "name": "SOC alert triage agent",
   "manifest_sha": "f559b8e7f82f380e698ccc53c55ee3500afbdaa42fe4ce7c7cacbb0b058ad94a",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Security Operations"
   ],

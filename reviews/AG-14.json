@@ -4,7 +4,7 @@
   "agent": "AG-14",
   "name": "Treasury reconciliation agent",
   "manifest_sha": "917a6b7b6b796005778f5d89757c1d0c06e5a3c51893b2e0fcae7597ae16b873",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Treasurer"
   ],

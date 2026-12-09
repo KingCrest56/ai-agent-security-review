@@ -4,7 +4,7 @@
   "agent": "AG-09",
   "name": "Security questionnaire drafter",
   "manifest_sha": "dfb24d0a44c49e9e2b104972508bdba7d3928fc41e60849fbbfb979a4f6faf10",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Governance, Risk and Compliance"
   ],

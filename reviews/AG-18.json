@@ -4,7 +4,7 @@
   "agent": "AG-18",
   "name": "Access review assistant",
   "manifest_sha": "a8ef92f0fc3516e08456ece65596ee8fe4a0e84e32dc526af5f817d1edc01c7c",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Identity and Access Management"
   ],

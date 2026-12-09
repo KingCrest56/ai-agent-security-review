@@ -4,7 +4,7 @@
   "agent": "AG-17",
   "name": "Claims intake agent",
   "manifest_sha": "1cac92330c0073c2bf0f66fa2bad780e73ea6225a7d6768ee28813b2f374b893",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "VP, Claims",
     "CISO"

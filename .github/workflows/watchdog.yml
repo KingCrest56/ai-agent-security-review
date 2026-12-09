@@ -1,0 +1,43 @@
+name: Watchdog
+
+# Monitoring the monitor. Every day, check that the weekly Inventory status run has succeeded in the
+# last eight days. If not, open an issue (and fail this run), because a monitoring control that has
+# quietly stopped is worse than none: everyone assumes it is still watching.
+
+on:
+  schedule:
+    - cron: "43 14 * * *"   # daily, 14:43 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: 'inventory-status.yml', status: 'success', per_page: 20 });
+            const real = runs.data.workflow_runs.filter(r => r.event === 'schedule' || r.event === 'workflow_dispatch');
+            const last = real[0];
+            const days = last ? (Date.now() - Date.parse(last.created_at)) / 86400000 : Infinity;
+            const title = 'Monitoring has stopped: the weekly inventory status has not run';
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open' });
+            const open = issues.find(i => i.title === title && i.user && i.user.login === 'github-actions[bot]');
+            if (days > 8) {
+              const when = last ? `The last successful run was ${Math.floor(days)} days ago (${last.html_url}).` : 'It has never run successfully.';
+              if (!open) {
+                await github.rest.issues.create({ owner, repo, title, labels: ['monitoring'],
+                  body: `${when}\n\nUntil it runs again, nobody is checking whether live AI agents are still within their approvals. Re-run the Inventory status workflow and find out why it stopped.` });
+              }
+              core.setFailed(`Inventory status has not succeeded for ${Math.floor(days)} days.`);
+            } else if (open) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: open.number,
+                body: `Monitoring is running again: last successful run ${last.html_url}.` });
+              await github.rest.issues.update({ owner, repo, issue_number: open.number, state: 'closed' });
+            }

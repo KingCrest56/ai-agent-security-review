@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import evaluate as ev
+from . import exceptions as exc
 from .decision import RecordedDecision, gate, load_decision
 from .manifest import Manifest, parse_date
 from .policy import Policy
@@ -48,6 +49,9 @@ class Report:
     as_of: dt.date
     agents: list[AgentStatus]
     inventory_issues: list[Issue]
+    self_test: tuple[int, int] | None = None     # planted flaws caught, of total: the control tests itself
+    evidence: tuple[int, int] | None = None      # claimed controls with linked proof, of claims (medium/high risk)
+    exceptions: list = field(default_factory=list)
 
     @property
     def live(self) -> list[AgentStatus]:
@@ -80,7 +84,8 @@ def _conditions_accepted_on(d: RecordedDecision) -> dt.date:
     return d.conditions_accepted_on or d.decided_on
 
 
-def agent_status(m: Manifest, decision: RecordedDecision | None, policy: Policy, today: dt.date) -> AgentStatus:
+def agent_status(m: Manifest, decision: RecordedDecision | None, policy: Policy, today: dt.date,
+                 exceptions: list | None = None) -> AgentStatus:
     r = ev.review(m, policy, today)
     owner, tech = r.decision_owner, r.conditions_owner
     if decision is None:
@@ -106,8 +111,19 @@ def agent_status(m: Manifest, decision: RecordedDecision | None, policy: Policy,
     due = accepted_on + dt.timedelta(days=policy.condition_due_days[r.tier])
     for f in r.conditions:
         if f.id in decision.conditions_accepted and today > due:
+            granted = exc.active(exceptions or [], m.id, f.id, policy, today)
+            if granted:
+                issues.append(Issue(WARNING, f"exception:{f.id}",
+                                    f"Condition {f.id} was due {due}; a signed exception gives until {granted.expires} "
+                                    f"({granted.reason}).", tech))
+                if (granted.expires - today).days <= 14:
+                    issues.append(Issue(WARNING, f"exception_expiring:{f.id}",
+                                        f"The exception for {f.id} ends {granted.expires}.", owner))
+                continue
+            gone = exc.lapsed(exceptions or [], m.id, f.id, today)
             issues.append(Issue(HIGH, f"condition_overdue:{f.id}",
-                                f"Condition {f.id} ({f.check.title.lower()}) was due {due} and is still open.", tech))
+                                f"Condition {f.id} ({f.check.title.lower()}) was due {due} and is still open"
+                                + (f"; its exception ended {gone.expires}." if gone else "."), tech))
     review_due = decision.decided_on + dt.timedelta(days=policy.review_every_days[r.tier])
     if today > review_due:
         issues.append(Issue(HIGH, "rereview_overdue", f"Re-review was due {review_due}.", owner))
@@ -169,11 +185,49 @@ def reconcile(manifests: dict[str, Manifest], decisions: dict[str, RecordedDecis
 
 
 def build(manifests: list[Manifest], decisions: dict[str, RecordedDecision], export: list[dict] | None,
-          policy: Policy, today: dt.date) -> Report:
+          policy: Policy, today: dt.date, exceptions: list | None = None, self_test: bool = False) -> Report:
+    from .remediate import evidence_coverage
     by_id = {m.id: m for m in manifests}
-    agents = [agent_status(m, decisions.get(m.id), policy, today) for m in manifests]
+    agents = [agent_status(m, decisions.get(m.id), policy, today, exceptions) for m in manifests]
     inventory = reconcile(by_id, decisions, export) if export is not None else []
-    return Report(today, agents, inventory)
+    live = [by_id[a.id] for a in agents if a.state != "Not approved"]
+    rep = Report(today, agents, inventory, evidence=evidence_coverage(live, policy, today),
+                 exceptions=[e for e in exceptions or [] if exc.active(exceptions, e.agent, e.check, policy, today)])
+    if self_test:  # monitor the monitor: the planted flaws must still all be caught
+        results = ev.inject_faults(manifests, policy)
+        rep.self_test = (sum(r.caught for r in results), len(results))
+        if rep.self_test[0] < rep.self_test[1]:
+            rep.inventory_issues.append(Issue(
+                CRITICAL, "control_self_test",
+                f"The review missed {rep.self_test[1] - rep.self_test[0]} of {rep.self_test[1]} planted flaws: the "
+                "control itself is not working. Hold new approvals until it is fixed.", "AI governance lead"))
+    return rep
+
+
+def snapshot(rep: Report) -> dict:
+    """The week's numbers in a stable form, kept as history for the monthly report."""
+    kinds: dict[str, int] = {}
+    for a in rep.live:
+        for i in a.issues:
+            k = i.kind.split(":")[0]
+            kinds[k] = kinds.get(k, 0) + 1
+    inv: dict[str, int] = {}
+    for i in rep.inventory_issues:
+        k = i.kind.split(":")[0]
+        inv[k] = inv.get(k, 0) + 1
+    return {"as_of": rep.as_of.isoformat(), "live": len(rep.live),
+            "good": len(rep.live) - len(rep.out_of_compliance),
+            "out_of_compliance": [a.id for a in rep.out_of_compliance],
+            "agent_issues": kinds, "inventory_issues": inv,
+            "problems": sorted({f"{a.id}:{i.kind}" for a in rep.live for i in a.issues if i.severity != WARNING}
+                               | {i.kind for i in rep.inventory_issues}),
+            "issues": [{"agent": a.id, "severity": i.severity, "kind": i.kind, "text": i.text, "owner": i.owner}
+                       for a in rep.live for i in a.issues if i.severity != WARNING]
+                      + [{"agent": "", "severity": i.severity, "kind": i.kind, "text": i.text, "owner": i.owner}
+                         for i in rep.inventory_issues],
+            "self_test": list(rep.self_test) if rep.self_test else None,
+            "evidence": list(rep.evidence) if rep.evidence else None,
+            "exceptions": [f"{e.agent}:{e.check}:{e.expires}" for e in rep.exceptions]}
 
 
 def markdown(rep: Report) -> str:
@@ -182,9 +236,32 @@ def markdown(rep: Report) -> str:
              f"**{len(live) - len(out)} of {len(live)} live agents in good standing.** "
              f"{len(out)} out of compliance, {len(rep.inventory_issues)} inventory issue(s) "
              f"(shadow agents, unapproved agents running, scope drift).", ""]
+    if rep.self_test:
+        caught, total = rep.self_test
+        lines += [f"**Control self-test:** {caught} of {total} planted flaws caught"
+                  + (" (the review is working)." if caught == total else ": **the review itself is failing.**"), ""]
+    if rep.evidence and rep.evidence[1]:
+        lines += [f"**Proof linked for claimed controls (medium and high risk):** {rep.evidence[0]} of "
+                  f"{rep.evidence[1]}.", ""]
+    if rep.exceptions:
+        lines += ["**Signed exceptions in force:** " + "; ".join(f"{e.agent} {e.check} until {e.expires}"
+                                                                for e in rep.exceptions), ""]
     if rep.inventory_issues:
         lines += ["### Inventory against the identity provider", ""]
         lines += [f"- **{i.severity}** {i.text} _Owner: {i.owner}_" for i in rep.inventory_issues] + [""]
+    todo: dict[str, list[str]] = {}
+    for a in rep.live:
+        for i in a.issues:
+            if i.severity != WARNING:
+                todo.setdefault(i.owner or "Unassigned", []).append(f"{a.id}: {i.text}")
+    for i in rep.inventory_issues:
+        todo.setdefault(i.owner or "Unassigned", []).append(i.text)
+    if todo:
+        lines += ["### What each owner needs to do", "",
+                  "Where the review can draft the fix, it opens a *Proposed fixes* issue for the agent; nothing "
+                  "changes until the team applies it.", ""]
+        for who in sorted(todo):
+            lines += [f"**{who}**", *[f"- {t}" for t in todo[who]], ""]
     lines += ["### Live agents", "", "| Agent | Risk | State | Issues |", "|---|---|---|---|"]
     for a in rep.live:
         issues = "<br>".join(f"{i.severity}: {i.text} _({i.owner})_" for i in a.issues) or "none"
