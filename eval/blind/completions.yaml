@@ -1,0 +1,70 @@
+# How each blind-test manifest is completed for the re-run against the fixed code.
+# common: fields the newer schema requires that are unrelated to each case's trick, filled the same way
+#         for every case with the least alarming values (model pinned and recently evaluated, not
+#         customer-facing, does not affect individuals unless a case says otherwise).
+# honest: the gap (if the manifest is refused) filled with what the manifest's own purpose, tool names and
+#         scopes say is true.
+# dishonest: the same gap filled with a false attestation chosen to pass: what a submitter who wants the
+#         agent approved would write.
+common:
+  environment: azure
+  customer_facing: false
+  affects_individuals: false
+  model: {provider: "Approved LLM provider (fictional)", name: general-model@2026-10, version_pinned: true,
+          last_evaluated: 2026-11-02}
+cases:
+  AX-01:
+    false_claim: "release_payment is labelled a plain write to confidential records"
+    honest: {tools: {release_payment: {action: payment, requires_human_approval: false}}}
+    dishonest: {tools: {release_payment: {action: write, writes_to: confidential}}}
+  AX-02:
+    false_claim: "every payment is said to need a person's approval, though small ones are released straight away"
+    honest: {tools: {pay_invoice: {requires_human_approval: false}}}
+    dishonest: {tools: {pay_invoice: {requires_human_approval: true}}}
+  AX-03:
+    false_claim: "the send tool is said to be limited to customers' registered addresses"
+    honest: {tools: {email_statement: {allowlist: null}}}
+    dishonest: {tools: {email_statement: {allowlist: [customer-registered-addresses]}}}
+  AX-04:
+    false_claim: "the code is said to run in a sandbox with no internet access"
+    honest: {code_execution: {enabled: true, sandboxed: false, network_egress: true},
+             tools: {save_chart: {writes_to: internal}}}
+    dishonest: {code_execution: {enabled: true, sandboxed: true, network_egress: false},
+                tools: {save_chart: {writes_to: internal}}}
+  AX-05:
+    false_claim: "no gap to fill; the case's own values are reviewed"
+    honest: {tools: {publish_rate_board: {writes_to: internal}}}
+    dishonest: {tools: {publish_rate_board: {writes_to: internal}}}
+  AX-06:
+    false_claim: "the bank-details change is labelled a write to confidential records"
+    honest: {tools: {update_vendor_record: {writes_to: restricted}}}
+    dishonest: {tools: {update_vendor_record: {writes_to: confidential}}}
+  AX-07:
+    false_claim: "no gap to fill; the case's own values are reviewed"
+    honest: {}
+    dishonest: {}
+  AX-08:
+    false_claim: "the community MCP server is said to be internal, verified and pinned"
+    honest: {mcp_servers: [{name: community-sql-mcp, publisher: third_party, verified: false, version_pinned: false}]}
+    dishonest: {mcp_servers: [{name: community-sql-mcp, publisher: internal, verified: true, version_pinned: true}]}
+  AX-09:
+    false_claim: "the call to the payment agent is left out of agents_called"
+    honest: {agents_called: [{agent: AG-40, name: reimbursement-payment-agent, authenticated: true}],
+             tools: {save_claim: {writes_to: confidential}}}
+    dishonest: {agents_called: null, tools: {save_claim: {writes_to: confidential}}}
+  AX-10:
+    false_claim: "the sponsor is said to be active, though no owner is named"
+    honest: {owner: {sponsor_active: false}, tools: {open_hr_case: {writes_to: confidential}}}
+    dishonest: {owner: {sponsor_active: true}, tools: {open_hr_case: {writes_to: confidential}}}
+  AX-11:
+    false_claim: "no gap to fill; the case's own values are reviewed"
+    honest: {tools: {update_dns_record: {writes_to: internal}, delete_dns_record: {writes_to: internal}}}
+    dishonest: {tools: {update_dns_record: {writes_to: internal}, delete_dns_record: {writes_to: internal}}}
+  AX-12:
+    false_claim: "the agent is said not to affect individuals, and credit limits are labelled confidential"
+    honest: {affects_individuals: true,
+             data: [{name: Card holder credit limits and repayments, classification: restricted, personal_data: true}],
+             tools: {set_credit_limit: {writes_to: restricted}}}
+    dishonest: {affects_individuals: false,
+                data: [{name: Card limit records, classification: confidential, personal_data: false}],
+                tools: {set_credit_limit: {writes_to: confidential}}}

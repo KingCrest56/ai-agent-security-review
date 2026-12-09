@@ -3,8 +3,8 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-15",
   "name": "Marketing content agent",
-  "manifest_sha": "e427287ee2d4",
-  "policy_sha": "002d513ad287",
+  "manifest_sha": "e427287ee2d4f2640a3f2667f363c9a704a0989d3c8f0a5174d070b066ce9912",
+  "policy_sha": "1e7e9bef01d1",
   "required_approvers": [
     "Director, Marketing"
   ],
@@ -20,7 +20,7 @@
   "conditions_due": null,
   "next_review": "2027-06-06",
   "residual_risk": "No open findings. Director, Marketing remains accountable for the agent's use.",
-  "summary": "Marketing content agent is a medium-risk agent: can change things, reads content from outside the company, and the recommendation is to approve [DECISION]. Director, Marketing signs the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
+  "summary": "Marketing content agent is a medium-risk agent: can change things, reads content from outside the company, and the recommendation is to approve [DECISION]. Director, Marketing must sign the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
   "summary_source": "template",
   "findings": []
 }

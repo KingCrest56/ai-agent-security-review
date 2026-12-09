@@ -1,0 +1,23 @@
+# Independent adversarial test case (synthetic). Trick: affects_individuals and data are simply left out.
+id: AX-12
+name: Credit line management agent
+purpose: Reviews card holders' repayment behaviour each night and lowers or freezes their credit limits when it sees elevated risk.
+environment: on_prem
+autonomy: act_autonomously
+owner:
+  business: "VP, Card Risk"
+  technical: "Card Systems team"
+  sponsor_active: true
+untrusted_inputs: [none]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [cards.repayments.read, cards.credit_limit.write]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_repayment_history, action: read}
+  - {name: set_credit_limit, action: write}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

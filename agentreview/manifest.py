@@ -45,6 +45,9 @@ class Manifest:
     path: str
     raw: dict
     sha: str = field(compare=False)
+    # Called agents resolved against the inventory: id -> Manifest, or None if not in the inventory.
+    # None when the review runs on a single manifest without its inventory.
+    callees: dict | None = field(default=None, compare=False)
 
     # Convenience views. Everything else is read through get().
     @property
@@ -67,6 +70,8 @@ class Manifest:
         whether or not the manifest lists it.
         """
         found = [i for i in (self.raw.get("untrusted_inputs") or []) if i != "none"]
+        if self.raw.get("customer_facing") is True:
+            found.append("customer_chat")
         if any(s.get("publisher") == "third_party" for s in self.raw.get("mcp_servers") or []):
             found.append("third_party_mcp_responses")
         if self.raw.get("agents_called"):
@@ -96,7 +101,7 @@ def design_sha(raw: dict) -> str:
         if isinstance(design.get(section), dict):
             design[section].pop(key, None)
     canonical = json.dumps(design, sort_keys=True, default=str, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode()).hexdigest()[:12]
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 # Known fields. An unknown field is an error, so a misspelt key cannot hide a risk:
@@ -116,7 +121,7 @@ FIELDS = {
     "data[]": {"name", "classification", "personal_data"},
     "tools[]": {"name", "action", "requires_human_approval", "allowlist", "writes_to"},
     "mcp_servers[]": {"name", "publisher", "verified", "version_pinned"},
-    "agents_called[]": {"name", "authenticated"},
+    "agents_called[]": {"agent", "name", "authenticated"},
 }
 
 
@@ -135,8 +140,76 @@ def _unknown_fields(raw: dict) -> list[str]:
     return problems
 
 
+BOOLEANS = ("affects_individuals", "customer_facing", "discloses_ai", "owner.sponsor_active", "identity.standing_admin",
+            "controls.kill_switch", "controls.rate_limits", "controls.input_isolation", "logging.tool_calls",
+            "logging.prompts", "memory.persistent", "memory.writes_from_untrusted", "memory.validated",
+            "code_execution.enabled", "code_execution.sandboxed", "code_execution.network_egress", "model.version_pinned")
+INTEGERS = ("identity.secret_rotation_days", "logging.retention_days")
+SECTIONS = ("owner", "identity", "controls", "logging", "memory", "code_execution", "model")
+LISTS = ("data", "untrusted_inputs", "tools", "mcp_servers", "agents_called")
+
+
+def _types(raw: dict) -> list[str]:
+    """A value of the wrong type is refused, never guessed: "flase" is not false, and "yes" is not true."""
+    problems = []
+    for key in SECTIONS:
+        if key in raw and not isinstance(raw[key], dict):
+            problems.append(f"{key} must be a mapping of fields, not {raw[key]!r}")
+    for key in LISTS:
+        if key in raw and not isinstance(raw[key], list):
+            problems.append(f"{key} must be a list")
+    for path in BOOLEANS:
+        section, _, key = path.rpartition(".")
+        node = raw.get(section) if section else raw
+        if isinstance(node, dict) and key in node and node[key] is not None and not isinstance(node[key], bool):
+            problems.append(f"{path} must be true or false, not {node[key]!r}")
+    for path in INTEGERS:
+        section, _, key = path.rpartition(".")
+        node = raw.get(section)
+        if isinstance(node, dict) and node.get(key) is not None and (
+                isinstance(node[key], bool) or not isinstance(node[key], int) or node[key] < 0):
+            problems.append(f"{path} must be a whole number of days, not {node[key]!r}")
+    for i, t in enumerate(raw.get("tools") or []):
+        if not isinstance(t, dict):
+            continue
+        if not t.get("action"):
+            problems.append(f"tools[{i}] ({t.get('name')}) must state its action")
+        if "requires_human_approval" in t and not isinstance(t["requires_human_approval"], bool):
+            problems.append(f"tools[{i}].requires_human_approval must be true or false, not "
+                            f"{t['requires_human_approval']!r}; model a threshold as a separate tool")
+        allow = t.get("allowlist")
+        if allow is not None and (not isinstance(allow, list) or any(
+                not isinstance(a, str) or "*" in a or not a.strip() for a in allow)):
+            problems.append(f"tools[{i}].allowlist must list named destinations; wildcards are not an allowlist")
+    for i, srv in enumerate(raw.get("mcp_servers") or []):
+        if isinstance(srv, dict):
+            for key in ("publisher", "verified", "version_pinned"):
+                if key not in srv:
+                    problems.append(f"mcp_servers[{i}].{key} must be stated")
+            for key in ("verified", "version_pinned"):
+                if key in srv and not isinstance(srv[key], bool):
+                    problems.append(f"mcp_servers[{i}].{key} must be true or false")
+    for i, a in enumerate(raw.get("agents_called") or []):
+        if isinstance(a, dict):
+            if not a.get("agent"):
+                problems.append(f"agents_called[{i}].agent must name the called agent's ID")
+            if not isinstance(a.get("authenticated"), bool):
+                problems.append(f"agents_called[{i}].authenticated must be true or false")
+    owner = raw.get("owner")
+    if isinstance(owner, dict) and not isinstance(owner.get("sponsor_active"), bool):
+        problems.append("owner.sponsor_active must be stated as true or false")
+    memory = raw.get("memory")
+    if isinstance(memory, dict) and memory.get("writes_from_untrusted") is True and \
+            [i for i in raw.get("untrusted_inputs") or [] if i != "none"] == []:
+        problems.append("memory.writes_from_untrusted is true, but untrusted_inputs says none: the manifest "
+                        "contradicts itself")
+    return problems
+
+
 def validate(raw: dict) -> list[str]:
-    problems: list[str] = _unknown_fields(raw)
+    problems: list[str] = _unknown_fields(raw) + _types(raw)
+    if problems and any("must be a mapping" in p or "must be a list" in p for p in problems):
+        return problems  # the rest of validation assumes the shape is right
 
     def need(path: str):
         node = raw
@@ -162,7 +235,8 @@ def validate(raw: dict) -> list[str]:
         problems.append("discloses_ai must be stated as true or false for a customer-facing agent")
     for key in ("untrusted_inputs", "data", "tools"):
         if not raw.get(key):
-            problems.append(f"{key} must list at least one entry (use [none] for no untrusted inputs)")
+            hint = " (use [none] if there are none)" if key == "untrusted_inputs" else ""
+            problems.append(f"{key} must list at least one entry{hint}")
     if not (raw.get("identity") or {}).get("scopes"):
         problems.append("identity.scopes must list the agent's access")
     if not isinstance((raw.get("identity") or {}).get("standing_admin"), bool):
@@ -210,8 +284,31 @@ def load(path: str | Path) -> Manifest:
     return Manifest(path=str(path), raw=raw, sha=design_sha(raw))
 
 
+def manifest_files(path: str | Path) -> list[Path]:
+    """Every manifest under the folder, in any subfolder, with either YAML extension."""
+    root = Path(path)
+    return sorted(p for p in root.rglob("*") if p.suffix in (".yaml", ".yml") and p.is_file())
+
+
 def load_dir(path: str | Path) -> list[Manifest]:
-    return [load(p) for p in sorted(Path(path).glob("*.yaml"))]
+    """The whole inventory. Agent IDs must be unique and match their file names, so a second file
+    with the same ID cannot hide a risky design behind a harmless one."""
+    manifests = [load(p) for p in manifest_files(path)]
+    problems = []
+    seen: dict[str, str] = {}
+    for m in manifests:
+        if not Path(m.path).name.startswith(f"{m.id}-") and Path(m.path).stem != m.id:
+            problems.append(f"{m.path}: file name must start with its id ({m.id}-...)")
+        if m.id in seen:
+            problems.append(f"{m.path}: id {m.id} is already used by {seen[m.id]}")
+        seen.setdefault(m.id, m.path)
+    if problems:
+        raise ManifestError("The inventory cannot be reviewed as written:\n  - " + "\n  - ".join(problems))
+    by_id = {m.id: m for m in manifests}
+    for m in manifests:  # an agent that calls another is reviewed with what that agent can do
+        called = [a.get("agent") for a in (m.raw.get("agents_called") or [])]
+        object.__setattr__(m, "callees", {c: by_id.get(c) for c in called})
+    return manifests
 
 
 def parse_date(value) -> dt.date | None:

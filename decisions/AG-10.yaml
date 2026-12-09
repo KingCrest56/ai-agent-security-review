@@ -1,7 +1,7 @@
 # Signed decision for AG-10 Cloud cost optimizer, for this exact version of the design.
 # Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-10
-manifest_sha: 7bb8bdbd42a7
+manifest_sha: 7bb8bdbd42a79f91ab428a230aee1d684cf61fcdb07b908a1a39dd813f2e88c4
 decision: approve
 approvals:
   - {role: "Director, Cloud Operations", date: 2026-12-08}

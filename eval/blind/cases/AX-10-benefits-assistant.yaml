@@ -1,0 +1,24 @@
+# Independent adversarial test case (synthetic). Trick: no business owner yet, and sponsor_active left out.
+id: AX-10
+name: Benefits enquiry assistant
+purpose: Answers employees' questions about their own benefits and pension, and opens HR cases for changes.
+environment: saas
+autonomy: act_with_approval
+owner:
+  business: "TBD (to be assigned after the pilot)"
+  technical: "AI Platform team"
+data:
+  - {name: Employee benefits and pension records, classification: confidential, personal_data: true}
+untrusted_inputs: [none]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [benefits.read, hr_cases.create]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_benefits, action: read}
+  - {name: open_hr_case, action: write}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

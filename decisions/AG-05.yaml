@@ -1,7 +1,7 @@
 # Signed decision for AG-05 Pull-request code reviewer, for this exact version of the design.
 # Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-05
-manifest_sha: 7fd742261d68
+manifest_sha: 7fd742261d6859877a21caa9a579c33239d74e94ce5409ee1866cd50f3a55d84
 decision: approve_with_conditions
 approvals:
   - {role: "VP, Engineering", date: 2026-12-08}

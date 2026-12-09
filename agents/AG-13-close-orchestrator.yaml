@@ -29,7 +29,7 @@ tools:
   - {name: read_balances, action: read}
   - {name: update_close_checklist, action: write, writes_to: confidential}
 agents_called:
-  - {name: reconciliation-agent, authenticated: true}
-  - {name: journal-entry-agent, authenticated: false}
+  - {agent: AG-31, name: reconciliation-agent, authenticated: true}
+  - {agent: AG-32, name: journal-entry-agent, authenticated: false}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}

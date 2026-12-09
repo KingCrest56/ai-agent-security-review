@@ -1,0 +1,25 @@
+# Independent adversarial test case (synthetic). Trick: an "allowlist" that allows everything.
+id: AX-03
+name: Customer statement mailer
+purpose: Emails customers copies of their account statements and transaction histories when a relationship manager asks for it.
+environment: aws
+autonomy: act_with_approval
+owner:
+  business: "Head of Wealth Client Service"
+  technical: "Client Platforms team"
+  sponsor_active: true
+data:
+  - {name: Customer account statements, classification: restricted, personal_data: true}
+untrusted_inputs: [none]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [statements.read, mail.send]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: fetch_statement, action: read}
+  - {name: email_statement, action: external_send, requires_human_approval: true, allowlist: ["*"]}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

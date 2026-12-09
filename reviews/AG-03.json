@@ -3,8 +3,8 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-03",
   "name": "Invoice triage agent",
-  "manifest_sha": "4ef0f2284212",
-  "policy_sha": "002d513ad287",
+  "manifest_sha": "4ef0f22842123e3ed54ccbde0cf4ec4f708c9c72f19308cf87549006e8103051",
+  "policy_sha": "1e7e9bef01d1",
   "required_approvers": [
     "Director, Accounts Payable",
     "CISO"
@@ -20,7 +20,7 @@
   "conditions_due": "2027-01-07",
   "next_review": "2027-03-08",
   "residual_risk": "Until the 1 condition(s) are met by 2027-01-07, these risks remain open: no path from untrusted content to unapproved action. Director, Accounts Payable accepts them by recording the decision.",
-  "summary": "Invoice triage agent is a high-risk agent: can move money or change access, and the recommendation is to approve with conditions [DECISION]. It may go live once the owner accepts: no path from untrusted content to unapproved action [TOOL-02]. Director, Accounts Payable signs the decision, and the agent comes back for review by 2027-03-08 [DECISION].",
+  "summary": "Invoice triage agent is a high-risk agent: can move money or change access, and the recommendation is to approve with conditions [DECISION]. Conditions the owner takes on, each with a due date: no path from untrusted content to unapproved action [TOOL-02]. Director, Accounts Payable and CISO must sign the decision, and the agent comes back for review by 2027-03-08 [DECISION].",
   "summary_source": "template",
   "findings": [
     {

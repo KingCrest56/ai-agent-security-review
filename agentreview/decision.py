@@ -147,6 +147,31 @@ def load_decision(path: str | Path) -> RecordedDecision:
     )
 
 
+DECOMMISSION = "decommission"
+
+
+def decommission_gate(agent_id: str, last_design: dict, recorded: RecordedDecision | None,
+                      today: dt.date) -> tuple[bool, str]:
+    """May this agent's manifest be removed? Only with a signed decommission record: removing the file
+    must not be a way to take an agent out of review while it keeps running."""
+    owner = str((last_design.get("owner") or {}).get("business") or "the business owner")
+    if recorded is None:
+        return False, (f"Removing {agent_id} needs a decommission record: keep decisions/{agent_id}.yaml with "
+                       f"'decision: {DECOMMISSION}', signed by {owner}, once its identity is disabled.")
+    problems = []
+    if recorded.agent != agent_id:
+        problems.append(f"the record is for {recorded.agent}, not {agent_id}")
+    if recorded.decision != DECOMMISSION:
+        problems.append(f"it records '{recorded.decision}', not '{DECOMMISSION}'")
+    if owner not in {a.role for a in recorded.approvals}:
+        problems.append(f"missing signature: {owner}")
+    if any(a.on > today for a in recorded.approvals):
+        problems.append("a signature is dated in the future")
+    if problems:
+        return False, "The decommission record does not cover this removal: " + "; ".join(problems) + "."
+    return True, f"Decommissioned, signed by {', '.join(sorted(a.role for a in recorded.approvals))}."
+
+
 def gate(review: Review, recorded: RecordedDecision | None, today: dt.date | None = None) -> tuple[bool, str]:
     """May this version of the agent go live? Returns (allowed, why)."""
     m, today = review.manifest, today or review.reviewed_on
@@ -166,7 +191,7 @@ def gate(review: Review, recorded: RecordedDecision | None, today: dt.date | Non
     # fixing a problem must never invalidate an approval. New conditions are caught below.
     if recorded.decision not in (APPROVE, CONDITIONS):
         problems.append(f"'{recorded.decision}' is not a decision that lets an agent go live")
-    elif review.recommendation == CONDITIONS and recorded.decision == APPROVE and not review.conditions:
+    elif review.conditions and recorded.decision == APPROVE:
         problems.append("it records 'approve', but the review now has conditions")
     signed = {a.role for a in recorded.approvals}
     missing_signers = [r for r in review.required_approvers if r not in signed]

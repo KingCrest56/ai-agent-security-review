@@ -29,8 +29,8 @@ def test_a_clean_agent_has_no_findings(agents, policy):
      "condition"),
     (lambda r: r.update(mcp_servers=[{"name": "x", "publisher": "internal", "verified": True,
                                       "version_pinned": False}]), "SUP-01", "condition"),
-    (lambda r: r.update(memory={"persistent": True, "writes_from_untrusted": True, "validated": False}), "MEM-01",
-     "condition"),
+    (lambda r: r.update(untrusted_inputs=["web"], memory={"persistent": True, "writes_from_untrusted": True,
+                                                         "validated": False}), "MEM-01", "condition"),
     (lambda r: r["logging"].update(retention_days=30), "LOG-02", "condition"),
 ])
 def test_each_check_fires_on_its_trigger(variant, policy, change, check, severity):
@@ -79,7 +79,7 @@ def test_untrusted_content_includes_third_party_mcp_replies_and_other_agents(var
     m = variant("AG-01", mcp_and_send)
     assert m.raw["untrusted_inputs"] == ["none"]
     assert "TOOL-02" in ids(m, policy, "block")
-    calls = variant("AG-01", lambda r: r.update(agents_called=[{"name": "x", "authenticated": True}]))
+    calls = variant("AG-01", lambda r: r.update(agents_called=[{"agent": "AG-99", "name": "x", "authenticated": True}]))
     assert "other_agents" in calls.untrusted_inputs
 
 
@@ -136,3 +136,32 @@ def test_a_manifest_that_contradicts_itself_is_refused(agents):
 
 def test_all_ten_owasp_agentic_risks_are_covered():
     assert {o for c in checks.CHECKS for o in c.owasp} == {f"ASI{n:02d}" for n in range(1, 11)}
+
+
+def test_an_agent_reaches_what_the_agents_it_calls_can_do(tmp_path, policy):
+    """A caller that reads email and instructs a payment agent can pay, even with no payment tool of its own."""
+    import shutil
+    import yaml
+    from conftest import ROOT
+    folder = tmp_path / "agents"
+    shutil.copytree(ROOT / "agents", folder)
+    caller = folder / "AG-15-marketing-content.yaml"  # reads the web
+    raw = yaml.safe_load(caller.read_text())
+    raw["agents_called"] = [{"agent": "AG-04", "name": "payment-release", "authenticated": True}]
+    caller.write_text(yaml.safe_dump(raw, sort_keys=False))
+    m = {x.id: x for x in mf.load_dir(folder)}["AG-15"]
+    hits = [f for f in checks.run(m, policy, AS_OF) if f.id == "TOOL-02"]
+    assert hits and hits[0].severity == "block" and "AG-04.release_payment" in hits[0].detail
+
+
+def test_calling_an_agent_outside_the_inventory_is_a_block(agents, policy):
+    m = agents["AG-13"]
+    assert m.callees == {"AG-31": None, "AG-32": None}
+    details = [f.detail for f in checks.run(m, policy, AS_OF) if f.id == "A2A-01"]
+    assert any("not in the reviewed inventory" in d for d in details)
+
+
+def test_a_missing_retention_period_is_named_plainly(variant, policy):
+    m = variant("AG-01", lambda r: r["logging"].pop("retention_days"))
+    detail = next(f.detail for f in checks.run(m, policy, AS_OF) if f.id == "LOG-02")
+    assert "not stated" in detail and "None" not in detail

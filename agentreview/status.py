@@ -138,6 +138,11 @@ def reconcile(manifests: dict[str, Manifest], decisions: dict[str, RecordedDecis
     for row in export:
         agent_id = (row.get("agent_id") or "").strip()
         ident = row["identity"]
+        if agent_id and agent_id not in manifests and getattr(decisions.get(agent_id), "decision", "") == "decommission":
+            issues.append(Issue(CRITICAL, f"decommissioned_running:{agent_id}",
+                                f"{agent_id} was decommissioned, but its identity '{ident}' is still live: disable it.",
+                                "Identity Engineering"))
+            continue
         if not agent_id or agent_id not in manifests:
             issues.append(Issue(CRITICAL, f"shadow_agent:{ident}",
                                 f"Shadow agent: identity '{ident}' ({row.get('source')}) is tagged as an AI agent but has "

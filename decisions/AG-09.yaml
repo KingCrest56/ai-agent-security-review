@@ -1,7 +1,7 @@
 # Signed decision for AG-09 Security questionnaire drafter, for this exact version of the design.
 # Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-09
-manifest_sha: dfb24d0a44c4
+manifest_sha: dfb24d0a44c49e9e2b104972508bdba7d3928fc41e60849fbbfb979a4f6faf10
 decision: approve_with_conditions
 approvals:
   - {role: "Director, Governance, Risk and Compliance", date: 2026-12-08}

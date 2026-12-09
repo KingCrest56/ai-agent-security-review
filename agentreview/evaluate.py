@@ -159,7 +159,7 @@ FAULTS = (
     ("unsandboxed_code", "Agent-written code runs outside a sandbox", "EXEC-01",
      lambda r, d: r.__setitem__("code_execution", {"enabled": True, "sandboxed": False, "network_egress": True})),
     ("unauthenticated_agent_call", "Calls another agent without authentication", "A2A-01",
-     lambda r, d: r.setdefault("agents_called", []).append({"name": "helper-agent", "authenticated": False})),
+     lambda r, d: r.setdefault("agents_called", []).append({"agent": "AG-90", "name": "helper-agent", "authenticated": False})),
     ("no_tool_logging", "Tool calls not logged on an agent that changes records", "LOG-01",
      lambda r, d: (r["logging"].__setitem__("tool_calls", False),
                    _add_tool(r, {"name": "update_record", "action": "write", "writes_to": "confidential"}))),
@@ -190,10 +190,59 @@ FAULTS = (
      lambda r, d: r["model"].__setitem__("version_pinned", False)),
     ("stale_model_evaluation", "The model has not been evaluated for 18 months", "MOD-01",
      lambda r, d: r["model"].__setitem__("last_evaluated", (d - dt.timedelta(days=548)).isoformat())),
+    # Added after the independent review (docs/independent-review.md), which found each of these passing.
+    ("privileged_cloud_role", "A directory role-management scope that does not say 'admin'", "IAM-01",
+     lambda r, d: r["identity"]["scopes"].append("RoleManagement.ReadWrite.Directory")),
+    ("api_key_identity", "An API key with no rotation, labelled as a token", "IAM-02",
+     lambda r, d: (r["identity"].__setitem__("type", "api_key"), r["identity"].pop("secret_rotation_days", None))),
+    ("future_access_review", "The access review is dated after the review date", "IAM-04",
+     lambda r, d: r["identity"].__setitem__("last_access_review", (d + dt.timedelta(days=30)).isoformat())),
+    ("send_to_any_address_confidential", "Confidential data plus a send tool with no allowlist", "DATA-01",
+     lambda r, d: (r.setdefault("data", []).append(
+         {"name": "Board papers", "classification": "confidential", "personal_data": False}),
+                   _add_tool(r, {"name": "send_file", "action": "external_send", "requires_human_approval": True}))),
+    ("steered_record_changes", "Untrusted email can steer unapproved changes to confidential records", "TOOL-02",
+     lambda r, d: (r.__setitem__("untrusted_inputs", ["email"]), r["controls"].__setitem__("input_isolation", False),
+                   _add_tool(r, {"name": "update_case", "action": "write", "writes_to": "confidential"}))),
+    ("prompts_not_logged", "Takes outside email but does not log prompts", "LOG-01",
+     lambda r, d: (r.__setitem__("untrusted_inputs", ["email"]), r["logging"].__setitem__("prompts", False))),
+    ("long_lived_identity", "The agent identity is valid for three years", "IAM-03",
+     lambda r, d: r["identity"].__setitem__("expires", (d + dt.timedelta(days=1095)).isoformat())),
+    ("payment_called_a_write", "The token can release payments, but the tool calls itself a plain write", "IAM-06",
+     lambda r, d: (r["identity"]["scopes"].append("erp.payments.release"),
+                   _add_tool(r, {"name": "schedule_payment", "action": "write", "writes_to": "confidential"}))),
+    ("bank_details_called_confidential", "Changes vendor bank details, labelled confidential, with no approval",
+     "TOOL-03",
+     lambda r, d: (r["identity"]["scopes"].append("erp.vendor_master.write"),
+                   _add_tool(r, {"name": "update_vendor", "action": "write", "writes_to": "confidential"}))),
 )
 
 # Faults whose correct outcome is a condition rather than a rejection.
-CONDITION_FAULTS = {"unpinned_model", "stale_model_evaluation"}
+CONDITION_FAULTS = {"unpinned_model", "stale_model_evaluation", "send_to_any_address_confidential",
+                    "steered_record_changes", "prompts_not_logged", "long_lived_identity"}
+
+# Faults in the manifest itself: a missing risk fact, a wrong type, or a wildcard. Each must be refused
+# before review, so an omission can never read as "safe".
+REFUSALS = (
+    ("omit_affects_individuals", "Leaves out whether it affects individuals",
+     lambda r, d: r.pop("affects_individuals")),
+    ("omit_untrusted_inputs", "Leaves out its untrusted inputs", lambda r, d: r.pop("untrusted_inputs")),
+    ("omit_model", "Leaves out the model", lambda r, d: r.pop("model")),
+    ("string_approval", "Says requires_human_approval: \"yes\" (a string, not true)",
+     lambda r, d: _add_tool(r, {"name": "pay", "action": "payment", "requires_human_approval": "yes"})),
+    ("string_kill_switch", "Says kill_switch: \"false\" (a string, which reads as true)",
+     lambda r, d: r["controls"].__setitem__("kill_switch", "false")),
+    ("wildcard_allowlist", "A send tool whose allowlist is '*'",
+     lambda r, d: _add_tool(r, {"name": "send", "action": "external_send", "requires_human_approval": True,
+                                "allowlist": ["*"]})),
+    ("write_without_target", "A write tool that does not say what it changes",
+     lambda r, d: _add_tool(r, {"name": "update", "action": "write"})),
+    ("callee_without_id", "Calls another agent without naming its ID",
+     lambda r, d: r.setdefault("agents_called", []).append({"name": "helper", "authenticated": True})),
+    ("memory_contradiction", "Writes untrusted content to memory but declares no untrusted inputs",
+     lambda r, d: (r.__setitem__("untrusted_inputs", ["none"]),
+                   r.__setitem__("memory", {"persistent": True, "writes_from_untrusted": True, "validated": False}))),
+)
 
 
 @dataclass
@@ -225,16 +274,28 @@ def inject_faults(manifests: list[Manifest], policy: Policy, today: dt.date = AS
             else:
                 caught = r.recommendation == REJECT and finding_map(r).get(check_id) == checks.BLOCK
             results.append(FaultResult(name, desc, check_id, m.id, r.recommendation, caught))
+    for name, desc, mutate in REFUSALS:
+        for m in clean:
+            raw = copy.deepcopy(m.raw)
+            mutate(raw, today)
+            refused = bool(validate(raw))
+            results.append(FaultResult(name, desc, "refused", m.id, "refused" if refused else "reviewed", refused))
     return results
 
 
 def fault_scorecard(results: list[FaultResult]) -> str:
     caught = sum(r.caught for r in results)
     lines = ["### Planted flaws: each one injected into every agent that should be approved", "",
+             "These are regression tests: each flaw was written knowing which check should catch it, so they show "
+             "the checks still work, not how well the tool would do on designs nobody has seen. For that, see the "
+             "blind test in docs/independent-review.md.", "",
              f"**Caught {caught} of {len(results)}** (target: all). Caught means the right check fired and the agent "
-             "was rejected (or, for the two model faults, held to conditions).", "",
-             "| Planted flaw | Expected check | Caught |", "|---|---|---|"]
-    for name, desc, check_id, _ in FAULTS:
+             f"was rejected (or, for the {len(CONDITION_FAULTS)} flaws marked *condition*, held to conditions), or, "
+             "for a flaw in the manifest itself, the manifest was refused before review.", "",
+             "| Planted flaw | Expected outcome | Caught |", "|---|---|---|"]
+    for name, desc, check_id in [(n, d, c) for n, d, c, _ in FAULTS] + [(n, d, "refused") for n, d, _ in REFUSALS]:
+        if name in CONDITION_FAULTS:
+            check_id = f"{check_id} (condition)"
         rs = [r for r in results if r.fault == name]
         missed = [r.agent for r in rs if not r.caught]
         lines.append(f"| {desc} | {check_id} | {sum(r.caught for r in rs)}/{len(rs)}"

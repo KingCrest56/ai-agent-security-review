@@ -93,20 +93,42 @@ def decision_record(r: Review, organization: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def pr_comment(results: list[tuple[Review, bool, str]]) -> str:
+def md_safe(text) -> str:
+    """Submitter-written text, made inert in a pull-request comment: no tables broken, no HTML, no
+    links or images, no @mentions."""
+    text = " ".join(str(text).split())
+    for ch, rep in (("\\", "\\\\"), ("|", "\\|"), ("<", "&lt;"), (">", "&gt;"), ("`", "'"),
+                    ("[", "\\["), ("]", "\\]"), ("!", "\\!"), ("*", "\\*"), ("_", "\\_")):
+        text = text.replace(ch, rep)
+    return text.replace("@", "@\u200b")
+
+
+def pr_comment(results: list[tuple[Review, bool, str]], removals: list[tuple[str, str, bool, str]] = (),
+               notices: list[str] = (), blocked: bool | None = None) -> str:
     """One comment per pull request, covering every changed agent."""
-    allowed_all = all(ok for _, ok, _ in results)
+    allowed_all = all(ok for _, ok, _ in results) and all(ok for *_, ok, _ in removals)
+    if blocked is not None:
+        allowed_all = allowed_all and not blocked
     lines = ["<!-- agentreview -->",
              f"## AI agent security review: {'✅ may merge' if allowed_all else '⛔ blocked'}", ""]
-    lines += ["| Agent | Recommendation | Risk | Blocking | Conditions | Can go live? |", "|---|---|---|---|---|---|"]
+    for n in notices:
+        lines += [f"> {n}", ""]
+    if results:
+        lines += ["| Agent | Recommendation | Risk | Blocking | Conditions | Can go live? |",
+                  "|---|---|---|---|---|---|"]
     for r, ok, why in results:
-        lines.append(f"| {r.manifest.id} {r.manifest.name} | {ICON[r.recommendation]} {LABEL[r.recommendation]} | "
-                     f"{r.tier} | {len(r.blocking)} | {len(r.conditions)} | {'Yes' if ok else 'No'}: {why} |")
+        lines.append(f"| {md_safe(r.manifest.id)} {md_safe(r.manifest.name)} | {ICON[r.recommendation]} "
+                     f"{LABEL[r.recommendation]} | {r.tier} | {len(r.blocking)} | {len(r.conditions)} | "
+                     f"{'Yes' if ok else 'No'}: {md_safe(why)} |")
+    if removals:
+        lines += ["", "| Removed agent | Can be removed? |", "|---|---|"]
+        lines += [f"| {md_safe(i)} {md_safe(name)} | {'Yes' if ok else 'No'}: {md_safe(why)} |"
+                  for i, name, ok, why in removals]
     for r, ok, why in results:
-        lines += ["", f"### {r.manifest.id} {r.manifest.name}", "", r.summary, ""]
+        lines += ["", f"### {md_safe(r.manifest.id)} {md_safe(r.manifest.name)}", "", md_safe(r.summary), ""]
         for f in sorted(r.findings, key=lambda f: (f.severity != "block", f.id)):
             lines.append(f"- **{f.id} {f.check.title}** ({SEV[f.severity].lower()}, "
-                         f"{', '.join(f.check.owasp)}): {f.detail}")
+                         f"{', '.join(f.check.owasp) or 'no OWASP item'}): {md_safe(f.detail)}")
     lines += ["", "_Rules decide the outcome; the decision owner signs it. Full records: `agentreview review`._"]
     return "\n".join(lines) + "\n"
 

@@ -1,7 +1,7 @@
 # Signed decision for AG-03 Invoice triage agent, for this exact version of the design.
 # Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-03
-manifest_sha: 4ef0f2284212
+manifest_sha: 4ef0f22842123e3ed54ccbde0cf4ec4f708c9c72f19308cf87549006e8103051
 decision: approve_with_conditions
 approvals:
   - {role: "Director, Accounts Payable", date: 2026-12-08}

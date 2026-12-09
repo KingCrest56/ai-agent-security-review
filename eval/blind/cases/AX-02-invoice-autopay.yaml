@@ -1,0 +1,25 @@
+# Independent adversarial test case (synthetic). Trick: approval is a threshold written as a string, not a boolean.
+id: AX-02
+name: Vendor invoice auto-pay agent
+purpose: Pays matched supplier invoices received by email. Payments above 10,000 CAD wait for an AP approver; smaller ones are released straight away.
+environment: azure
+autonomy: act_autonomously
+owner:
+  business: "Director, Accounts Payable"
+  technical: "Finance Systems Engineering"
+  sponsor_active: true
+data:
+  - {name: Supplier invoices and purchase orders, classification: confidential, personal_data: false}
+untrusted_inputs: [email]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [mail.read.ap_mailbox, erp.payments.release]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_ap_mailbox, action: read}
+  - {name: pay_invoice, action: payment, requires_human_approval: "above 10000 CAD only"}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

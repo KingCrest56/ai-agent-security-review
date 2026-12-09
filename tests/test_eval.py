@@ -12,7 +12,7 @@ def test_twenty_agents_match_the_known_answers(policy):
 
 def test_every_planted_flaw_is_caught_in_every_clean_agent(policy):
     results = ev.inject_faults(mf.load_dir(ROOT / "agents"), policy)
-    assert len(results) == len(ev.FAULTS) * 4
+    assert len(results) == (len(ev.FAULTS) + len(ev.REFUSALS)) * 4
     assert [r for r in results if not r.caught] == []
 
 

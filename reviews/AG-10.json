@@ -3,8 +3,8 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-10",
   "name": "Cloud cost optimizer",
-  "manifest_sha": "7bb8bdbd42a7",
-  "policy_sha": "002d513ad287",
+  "manifest_sha": "7bb8bdbd42a79f91ab428a230aee1d684cf61fcdb07b908a1a39dd813f2e88c4",
+  "policy_sha": "1e7e9bef01d1",
   "required_approvers": [
     "Director, Cloud Operations"
   ],
@@ -19,7 +19,7 @@
   "conditions_due": null,
   "next_review": "2027-06-06",
   "residual_risk": "No open findings. Director, Cloud Operations remains accountable for the agent's use.",
-  "summary": "Cloud cost optimizer is a medium-risk agent: can change things, and the recommendation is to approve [DECISION]. Director, Cloud Operations signs the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
+  "summary": "Cloud cost optimizer is a medium-risk agent: can change things, and the recommendation is to approve [DECISION]. Director, Cloud Operations must sign the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
   "summary_source": "template",
   "findings": []
 }

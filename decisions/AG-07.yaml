@@ -1,7 +1,7 @@
 # Signed decision for AG-07 Customer email responder, for this exact version of the design.
 # Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-07
-manifest_sha: f171e3c7a7e0
+manifest_sha: f171e3c7a7e0362074b9e960c3938fc23b44799e01e9f195c0ca57130370a72f
 decision: approve_with_conditions
 approvals:
   - {role: "Director, Customer Care", date: 2026-12-08}

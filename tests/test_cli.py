@@ -63,3 +63,78 @@ def test_a_bad_manifest_exits_2(tmp_path, capsys):
     bad.write_text("id: X\nname: x\n")
     assert main(["review", "--out", str(tmp_path / "o"), str(bad)]) == 2
     assert "cannot be reviewed" in capsys.readouterr().err
+
+
+def _git_repo(tmp_path):
+    """A pull request with git history: the base branch has the full inventory and signed decisions."""
+    import subprocess
+    repo = tmp_path / "repo"
+    for d in ("agents", "decisions"):
+        shutil.copytree(ROOT / d, repo / d)
+    shutil.copy(ROOT / "policy.yaml", repo / "policy.yaml")
+    shutil.copy(ROOT / "owners.yaml", repo / "owners.yaml")
+    run = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True)  # noqa: E731
+    run("init", "-q", "-b", "main")
+    run("-c", "user.name=t", "-c", "user.email=t@example.com", "add", ".")
+    run("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base")
+    run("checkout", "-qb", "pr")
+    return repo, run
+
+
+def _gate(repo, monkeypatch):
+    monkeypatch.chdir(repo)
+    return main(["gate", "--base", "main", "--agents", "agents", "--decisions", "decisions",
+                 "--policy", str(ROOT / "policy.yaml"), "--as-of", "2026-12-08", "--comment", "comment.md",
+                 "--record", "record.json"])
+
+
+def _commit(run, msg="change"):
+    run("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", msg)
+
+
+def test_deleting_a_live_agent_needs_a_signed_decommission_record(tmp_path, monkeypatch):
+    repo, run = _git_repo(tmp_path)
+    run("rm", "-q", "agents/AG-10-cloud-cost-optimizer.yaml")
+    _commit(run)
+    assert _gate(repo, monkeypatch) == 1
+    assert "decommission record" in (repo / "comment.md").read_text()
+    (repo / "decisions" / "AG-10.yaml").write_text(
+        "agent: AG-10\nmanifest_sha: retired\ndecision: decommission\napprovals:\n"
+        "  - {role: \"Director, Cloud Operations\", date: 2026-12-08}\n")
+    _commit(run, "decommission")
+    assert _gate(repo, monkeypatch) == 0
+    assert json.loads((repo / "record.json").read_text())["removals"][0]["may_remove"] is True
+
+
+def test_a_policy_change_re_reviews_every_agent_and_states_the_impact(tmp_path, monkeypatch):
+    repo, run = _git_repo(tmp_path)
+    text = (repo / "policy.yaml").read_text().replace("max_days_since_access_review: 90",
+                                                      "max_days_since_access_review: 30")
+    (repo / "policy.yaml").write_text(text)
+    _commit(run)
+    _gate(repo, monkeypatch)
+    comment = (repo / "comment.md").read_text()
+    assert "every agent was re-reviewed" in comment and "would no longer be covered" in comment
+    assert comment.count("\n| AG-") == 20
+
+
+def test_a_proposed_policy_outside_its_bounds_is_blocked(tmp_path, monkeypatch):
+    repo, run = _git_repo(tmp_path)
+    text = (repo / "policy.yaml").read_text().replace("min_log_retention_days: 365", "min_log_retention_days: 1")
+    (repo / "policy.yaml").write_text(text)
+    _commit(run)
+    assert _gate(repo, monkeypatch) == 1
+    assert "proposed policy cannot be relied on" in (repo / "comment.md").read_text()
+
+
+def test_submitter_text_cannot_inject_markup_into_the_comment(tmp_path, monkeypatch):
+    repo, run = _git_repo(tmp_path)
+    path = repo / "agents" / "AG-01-policy-qa-assistant.yaml"
+    path.write_text(path.read_text().replace("name: Policy Q&A assistant",
+                                             "name: \"x | <img src=x> [click](http://evil) @ciso\""))
+    _commit(run)
+    _gate(repo, monkeypatch)
+    comment = (repo / "comment.md").read_text()
+    import re
+    assert "<img" not in comment and "@ciso" not in comment
+    assert not re.search(r"(?<!\\)\]\(http", comment)  # the link is escaped, so it does not render

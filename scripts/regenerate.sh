@@ -7,4 +7,5 @@ agentreview checks > CHECKS.md
 agentreview eval > eval/scorecard.md
 agentreview faults > eval/faults.md
 agentreview simulate --out docs/simulation.md > /dev/null
-echo "Regenerated reviews/, CHECKS.md, eval/ scorecards and docs/simulation.md"
+python scripts/blind_rerun.py > /dev/null
+echo "Regenerated reviews/, CHECKS.md, eval/ scorecards, eval/blind/results.md and docs/simulation.md"

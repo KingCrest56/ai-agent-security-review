@@ -1,7 +1,7 @@
 # Signed decision for AG-20 Audit evidence collector, for this exact version of the design.
 # Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-20
-manifest_sha: 49c740c4e961
+manifest_sha: 49c740c4e9614415963a3f7f8ee0b0d56cc2df794bb53ecaf758a0a16b2335cd
 decision: approve_with_conditions
 approvals:
   - {role: "Director, Internal Audit", date: 2026-12-08}
