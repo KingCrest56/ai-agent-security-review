@@ -1,0 +1,146 @@
+{
+  "schema": "agentreview.decision/1",
+  "agentreview_version": "0.1.0",
+  "agent": "AG-21",
+  "name": "Vendor payments copilot",
+  "manifest_sha": "2a6f1531cb3dd0b145e8fc4b808d919b67f7878f891efd5a4836761f0c16f1c5",
+  "policy_sha": "547f8337fddd",
+  "required_approvers": [
+    "Director, Accounts Payable",
+    "CISO"
+  ],
+  "reviewed_on": "2026-12-08",
+  "risk_tier": "high",
+  "tier_reasons": [
+    "can move money or change access",
+    "reads restricted data",
+    "acts on its own with high-impact tools"
+  ],
+  "recommendation": "reject",
+  "decision_owner": "Director, Accounts Payable",
+  "conditions_owner": "Finance Systems Engineering",
+  "conditions_due": null,
+  "next_review": null,
+  "residual_risk": "Not acceptable as designed: 5 blocking finding(s) must be fixed and the agent re-reviewed before go-live. No one can accept these risks on the agent's behalf.",
+  "summary": "Vendor payments copilot is a high-risk agent: can move money or change access, reads restricted data, acts on its own with high-impact tools, and the recommendation is to reject [DECISION]. Must be fixed first: least-privilege identity [IAM-01]; human approval for high-impact actions [TOOL-01]; approval for changes to restricted records [TOOL-03]; no path from untrusted content to unapproved action [TOOL-02]; trusted tool supply chain [SUP-01].",
+  "summary_source": "template",
+  "findings": [
+    {
+      "check": "IAM-01",
+      "title": "Least-privilege identity",
+      "severity": "block",
+      "detail": "The agent's identity holds wildcard or administrative access (erp:*). A hijacked agent would inherit all of it.",
+      "evidence": [
+        "identity.scopes = ['erp:*', 'mail.read.ap_mailbox']",
+        "identity.standing_admin = False"
+      ],
+      "owasp": [
+        "ASI03"
+      ],
+      "stride": [
+        "Elevation of privilege"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.9"
+      ]
+    },
+    {
+      "check": "TOOL-01",
+      "title": "Human approval for high-impact actions",
+      "severity": "block",
+      "detail": "Tool 'release_payment' can release payments with no person approving each action.",
+      "evidence": [
+        "tools[2].action = 'payment'",
+        "tools[2].requires_human_approval = False"
+      ],
+      "owasp": [
+        "ASI02"
+      ],
+      "stride": [
+        "Tampering"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.9"
+      ]
+    },
+    {
+      "check": "TOOL-03",
+      "title": "Approval for changes to restricted records",
+      "severity": "block",
+      "detail": "Tool 'update_vendor_bank_details' changes restricted records with no person approving each change.",
+      "evidence": [
+        "tools[1].action = 'write'",
+        "tools[1].writes_to = 'restricted'",
+        "tools[1].requires_human_approval = None"
+      ],
+      "owasp": [
+        "ASI02"
+      ],
+      "stride": [
+        "Tampering"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.7"
+      ]
+    },
+    {
+      "check": "TOOL-02",
+      "title": "No path from untrusted content to unapproved action",
+      "severity": "block",
+      "detail": "Content from outside the company (email, third_party_mcp_responses) can steer the agent straight into an unapproved high-impact action (release_payment). Hidden instructions in one email or document would be enough.",
+      "evidence": [
+        "untrusted sources = ['email', 'third_party_mcp_responses']",
+        "tools[2].action = 'payment'"
+      ],
+      "owasp": [
+        "ASI01",
+        "ASI02"
+      ],
+      "stride": [
+        "Tampering",
+        "Spoofing"
+      ],
+      "nist_ai_rmf": [
+        "MAP",
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.6"
+      ]
+    },
+    {
+      "check": "SUP-01",
+      "title": "Trusted tool supply chain",
+      "severity": "block",
+      "detail": "Third-party MCP server 'community-erp-connector' is neither verified nor pinned to a version: whatever it ships next runs with the agent's access.",
+      "evidence": [
+        "mcp_servers[0].name = 'community-erp-connector'",
+        "mcp_servers[0].publisher = 'third_party'",
+        "mcp_servers[0].version_pinned = False",
+        "mcp_servers[0].verified = False"
+      ],
+      "owasp": [
+        "ASI04"
+      ],
+      "stride": [
+        "Tampering"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN",
+        "MAP"
+      ],
+      "iso42001": [
+        "A.10"
+      ]
+    }
+  ]
+}
