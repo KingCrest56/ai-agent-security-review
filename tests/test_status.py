@@ -5,16 +5,17 @@ import datetime as dt
 
 from agentreview import status as st
 from agentreview.decision import Approval
-from conftest import AS_OF, ROOT
+from conftest import AS_OF, BASELINE, ROOT
 
 
 def _baseline():
-    return st.load_decisions(ROOT / "decisions"), st.read_export(ROOT / "inventory" / "identity_export.csv")
+    decisions = {k: v for k, v in st.load_decisions(ROOT / "decisions").items() if k in BASELINE}
+    return decisions, st.read_export(ROOT / "inventory" / "identity_export.csv")
 
 
 def test_baseline_is_clean(agents, policy):
     decisions, export = _baseline()
-    rep = st.build(list(agents.values()), decisions, export, policy, AS_OF)
+    rep = st.build([m for k, m in agents.items() if k in BASELINE], decisions, export, policy, AS_OF)
     assert rep.clean and len(rep.live) == 12
 
 

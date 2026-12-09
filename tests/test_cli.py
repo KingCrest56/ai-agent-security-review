@@ -48,13 +48,24 @@ def test_gate_waits_for_the_owners_then_passes(tmp_path, monkeypatch):
     assert main(args) == 0
 
 
-def test_status_reports_the_signed_inventory_in_good_standing(capsys):
-    assert main(["status", "--as-of", "2026-12-08"]) == 0
+def _published(tmp_path):
+    """The published 20-agent inventory and its decisions, without agents added by a demo pull request."""
+    from conftest import BASELINE
+    for d in ("agents", "decisions"):
+        (tmp_path / d).mkdir()
+        for f in (ROOT / d).glob("AG-*.yaml"):
+            if f.name[:5] in BASELINE:
+                shutil.copy(f, tmp_path / d / f.name)
+    return ["--agents", str(tmp_path / "agents"), "--decisions", str(tmp_path / "decisions")]
+
+
+def test_status_reports_the_signed_inventory_in_good_standing(tmp_path, capsys):
+    assert main(["status", "--as-of", "2026-12-08", *_published(tmp_path)]) == 0
     assert "12 of 12 live agents in good standing" in capsys.readouterr().out
 
 
-def test_status_fails_when_approvals_decay(capsys):
-    assert main(["status", "--as-of", "2027-03-08"]) == 1
+def test_status_fails_when_approvals_decay(tmp_path, capsys):
+    assert main(["status", "--as-of", "2027-03-08", *_published(tmp_path)]) == 1
     assert "0 of 12 live agents in good standing" in capsys.readouterr().out
 
 

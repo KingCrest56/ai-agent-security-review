@@ -137,6 +137,9 @@ class Month:
 
 def scenario(timeline: dict, manifests: list[Manifest], decisions: dict, export: list[dict], policy: Policy,
              act: bool) -> tuple[list[Month], World]:
+    population = set(timeline.get("population") or [m.id for m in manifests])
+    manifests = [m for m in manifests if m.id in population]
+    decisions = {k: v for k, v in decisions.items() if k in population}
     world = World({m.id: copy.deepcopy(m.raw) for m in manifests}, dict(decisions), copy.deepcopy(export), policy)
     events = sorted((e for e in timeline["events"] if act or e["kind"] == "change"), key=lambda e: e["date"])
     pending = list(events)
