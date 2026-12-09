@@ -4,7 +4,7 @@
   "agent": "AG-08",
   "name": "Candidate screening agent",
   "manifest_sha": "568fd4ebb50199bc0d5ef4aff9918b8d0671a02e32e908635893eaaac5c9aed6",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "VP, Talent Acquisition",
     "CISO"

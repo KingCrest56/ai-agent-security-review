@@ -4,7 +4,7 @@
   "agent": "AG-16",
   "name": "Developer issue assistant",
   "manifest_sha": "5b12610be76f37d1f181581d919b853d0f8340352cd10cf1a90016b0df1889b8",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "VP, Engineering"
   ],

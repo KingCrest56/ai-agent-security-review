@@ -4,7 +4,7 @@
   "agent": "AG-10",
   "name": "Cloud cost optimizer",
   "manifest_sha": "7bb8bdbd42a79f91ab428a230aee1d684cf61fcdb07b908a1a39dd813f2e88c4",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Cloud Operations"
   ],

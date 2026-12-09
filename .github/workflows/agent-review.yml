@@ -50,7 +50,8 @@ jobs:
         run: |
           set +e
           agentreview gate --base "origin/$BASE_REF" --agents agents --decisions decisions \
-            --policy ../trusted/policy.yaml --comment ../comment.md --record ../review-record.json
+            --policy ../trusted/policy.yaml --comment ../comment.md --record ../review-record.json \
+            --suggestions ../suggestions.json
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: Post the review on the pull request
@@ -69,6 +70,31 @@ jobs:
               await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Offer one-click fixes on the changed lines
+        # The review drafts each fix by rules; it never commits one. A person presses "Commit suggestion".
+        if: ${{ hashFiles('suggestions.json') != '' }}
+        continue-on-error: true
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const comments = JSON.parse(require('fs').readFileSync('suggestions.json', 'utf8'));
+            const { owner, repo } = context.repo;
+            const pull_number = context.issue.number;
+            // Clear this workflow's earlier suggestions, so only the ones for the current design show.
+            const old = await github.paginate(github.rest.pulls.listReviewComments, { owner, repo, pull_number });
+            for (const c of old) {
+              if (c.user && c.user.login === 'github-actions[bot]' && c.body && c.body.startsWith('<!-- agentreview-fix -->')) {
+                await github.rest.pulls.deleteReviewComment({ owner, repo, comment_id: c.id });
+              }
+            }
+            if (comments.length) {
+              await github.rest.pulls.createReview({
+                owner, repo, pull_number, event: 'COMMENT',
+                commit_id: context.payload.pull_request.head.sha,
+                body: 'Proposed fixes for the findings above, drafted by rules. Nothing changes unless you press **Commit suggestion**.',
+                comments });
             }
 
       - name: Keep the review record as evidence

@@ -4,7 +4,7 @@
   "agent": "AG-15",
   "name": "Marketing content agent",
   "manifest_sha": "e427287ee2d4f2640a3f2667f363c9a704a0989d3c8f0a5174d070b066ce9912",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Marketing"
   ],

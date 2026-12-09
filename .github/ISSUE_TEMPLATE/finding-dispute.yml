@@ -1,0 +1,32 @@
+name: Tell us a finding is wrong
+description: A finding or proposed fix that does not fit your agent. Every one is read; rules that are often wrong get fixed.
+title: "Finding dispute: AG-__ <check>"
+labels: [finding-dispute]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Disputes are how the review stays useful. We track the share of findings disputed and fix any rule that
+        teams often find wrong. Until a dispute is resolved, the finding stands. Fictional organization.
+  - type: input
+    id: agent
+    attributes: {label: Agent ID, placeholder: AG-03}
+    validations: {required: true}
+  - type: input
+    id: check
+    attributes: {label: Finding (check ID), placeholder: TOOL-02}
+    validations: {required: true}
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - The finding is wrong for this agent
+        - The finding is right, but the proposed fix is wrong
+        - The finding is right, but its severity is wrong
+        - The explanation is unclear
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why, description: Point to the design field or the evidence the review missed.}
+    validations: {required: true}

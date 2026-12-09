@@ -1,0 +1,26 @@
+name: Submit a new AI agent
+description: Start a review for an agent that is not in the inventory yet.
+title: "New agent: <name>"
+labels: [agent-submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The review runs on a pull request that adds the agent's manifest under `agents/`. Copy any manifest there
+        as a template, open the pull request, and the review comments with its findings and one-click fixes.
+        This form tells the AI governance team it is coming. Fictional organization; do not enter real data.
+  - type: input
+    id: name
+    attributes: {label: Agent name}
+    validations: {required: true}
+  - type: textarea
+    id: purpose
+    attributes: {label: What it is for, and what it can do on its own}
+    validations: {required: true}
+  - type: input
+    id: owner
+    attributes: {label: Business owner (from owners.yaml)}
+    validations: {required: true}
+  - type: input
+    id: date
+    attributes: {label: When you want it live}

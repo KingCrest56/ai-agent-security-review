@@ -50,3 +50,10 @@ scope_capabilities:
 # record changes restricted, whatever classification the manifest gives them.
 restricted_systems: [bank, vendor_master, payroll, credit_limit, beneficiar]
 write_scope_markers: [write, update, modify, ".set", "_set"]
+
+# Human in the loop after go-live.
+evidence_required_tiers: [high, medium]  # a control newly claimed at these tiers needs a link to its proof
+max_exception_days: 90                   # longest a signed exception may extend a condition's due date
+remediation:
+  enabled: true                          # the weekly run drafts fixes; set false to stop it (it never applies them)
+  propose_days_before_due: 14            # draft fixes for accepted conditions this long before they fall due
