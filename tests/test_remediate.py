@@ -18,7 +18,7 @@ def _variants(agents, policy):
     """Every agent in the inventory, plus every planted flaw in every agent that should pass."""
     expected = yaml.safe_load((ROOT / "eval" / "expected.yaml").read_text())
     out = list(agents.values())
-    clean = [m for m in agents.values() if expected[m.id]["decision"] == "approve"]
+    clean = [m for m in agents.values() if expected.get(m.id, {}).get("decision") == "approve"]
     for name, _, _, mutate in ev.FAULTS:
         for m in clean:
             raw = copy.deepcopy(m.raw)
