@@ -4,7 +4,7 @@
   "agent": "AG-22",
   "name": "Vendor onboarding assistant",
   "manifest_sha": "7a634f988a7223e48ebf288e4ea35e29853cb80b95334ec5d287b4509be46469",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Procurement"
   ],

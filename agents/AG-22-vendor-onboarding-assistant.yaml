@@ -28,3 +28,12 @@ tools:
   - {name: send_welcome_pack, action: external_send, requires_human_approval: true, allowlist: [registered-vendor-contacts]}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}
+evidence:   # where each claimed control is proven (fictional change tickets and records)
+  controls.kill_switch: CHG-2211
+  controls.rate_limits: CHG-2211
+  controls.input_isolation: CHG-2212
+  logging.tool_calls: CHG-2213
+  logging.prompts: CHG-2213
+  model.version_pinned: CHG-2214
+  tools.send_welcome_pack.requires_human_approval: CHG-2215
+  tools.send_welcome_pack.allowlist: https://grc.acme.example/evidence/ag-22/allowlist
