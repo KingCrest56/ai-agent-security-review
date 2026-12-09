@@ -162,12 +162,16 @@ def iam_delegated(m, p, today):
 
 # --- Tools, inputs and data ----------------------------------------------------------------
 
+ACTION_VERBS = {"payment": "release payments", "external_send": "send data outside the company",
+                "identity_admin": "change people's access", "delete": "delete records"}
+
+
 def tool_approval(m, p, today):
     hits = []
     for i, t in enumerate(m.tools):
         if t.get("action") in HIGH_IMPACT_ACTIONS and not t.get("requires_human_approval"):
             sev = BLOCK if t["action"] in ("payment", "identity_admin") else CONDITION
-            hits.append(Hit(sev, f"Tool '{t.get('name')}' can {t['action'].replace('_', ' ')} with no person "
+            hits.append(Hit(sev, f"Tool '{t.get('name')}' can {ACTION_VERBS[t['action']]} with no person "
                                  "approving each action.", _tool_cite(m, i, "action", "requires_human_approval")))
     return hits
 

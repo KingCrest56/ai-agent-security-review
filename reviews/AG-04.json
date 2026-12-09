@@ -29,7 +29,7 @@
       "check": "TOOL-01",
       "title": "Human approval for high-impact actions",
       "severity": "block",
-      "detail": "Tool 'release_payment' can payment with no person approving each action.",
+      "detail": "Tool 'release_payment' can release payments with no person approving each action.",
       "evidence": [
         "tools[1].action = 'payment'",
         "tools[1].requires_human_approval = False"

@@ -50,7 +50,7 @@
       "check": "TOOL-01",
       "title": "Human approval for high-impact actions",
       "severity": "block",
-      "detail": "Tool 'reset_password' can identity admin with no person approving each action.",
+      "detail": "Tool 'reset_password' can change people's access with no person approving each action.",
       "evidence": [
         "tools[1].action = 'identity_admin'",
         "tools[1].requires_human_approval = False"

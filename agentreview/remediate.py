@@ -453,15 +453,22 @@ def suggestion_comments(proposal: Proposal, path: str, original_text: str,
             continue
         lines = set(range(h.start, h.end + 1))
         explained = _explain_hunk(proposal, original_text, h, fixes)
+        proof = any(EVIDENCE_PLACEHOLDER in line for line in h.new)
+        heads = [f"**{fx.finding} · {KIND_LABEL[fx.kind]}: {md_safe(fx.title)}.** {md_safe(fx.why)}" for fx in explained]
+        if proof:
+            heads.append("**Proof needed.** Each control the fixes switch on needs a link to what proves it in the "
+                         "real system: replace each `REPLACE-WITH-EVIDENCE-LINK` with a change ticket (such as "
+                         "CHG-1234) or an https link. The check holds the change until you do.")
         body = "\n".join([
             "<!-- agentreview-fix -->",
-            *[f"**{fx.finding} · {KIND_LABEL[fx.kind]}: {md_safe(fx.title)}.** {md_safe(fx.why)}" for fx in explained],
+            *(heads or ["**Part of the proposed fixes for this agent.**"]),
             "", "```suggestion", *h.new, "```", "",
             "Pressing **Commit suggestion** changes the design only. Nothing changes unless someone on your team "
             "applies it.",
             *[f"- In the real system: {md_safe(step)}" for fx in explained for step in fx.team_steps],
             *(["- Then link the proof of each control you switched on under `evidence:` (the check requires it "
-               "for medium and high risk)."] if any(fx.claims for fx in explained) and proposal.evidence_needed else []),
+               "for medium and high risk)."] if any(fx.claims for fx in explained) and proposal.evidence_needed
+              and not proof else []),
             "", "_Drafted by rules, not by AI. The same finding always gets the same proposal._"])
         if commentable is None or lines <= commentable:
             c = {"path": path, "line": h.end, "side": "RIGHT", "body": body}
@@ -491,9 +498,8 @@ def _explain_hunk(proposal: Proposal, original_text: str, h, fixes: list[Fix]) -
             except (KeyError, IndexError, TypeError):
                 return REMOVE
         return node
-    hit = [fx for fx in fixes if any(at(parsed, c.path) == c.value and at(proposal.manifest.raw, c.path) != c.value
-                                     for c in fx.changes)]
-    return hit or fixes
+    return [fx for fx in fixes if any(at(parsed, c.path) == c.value and at(proposal.manifest.raw, c.path) != c.value
+                                      for c in fx.changes)]
 
 
 def _shown_path(path: str) -> str:
