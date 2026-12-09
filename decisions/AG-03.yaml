@@ -1,0 +1,8 @@
+# The accountable owner's decision on AG-03, for this exact version of the manifest.
+# Synthetic example. If the manifest changes, this decision no longer applies.
+agent: AG-03
+manifest_sha: 6e8f0df61f24
+decision: approve_with_conditions
+decided_by: Director, Accounts Payable
+decided_on: 2026-12-08
+conditions_accepted: [TOOL-02]

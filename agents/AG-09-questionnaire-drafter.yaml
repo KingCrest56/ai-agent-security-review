@@ -1,0 +1,28 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+id: AG-09
+name: Security questionnaire drafter
+purpose: Drafts answers to customer security questionnaires from approved evidence; GRC approves before anything goes to the customer.
+environment: azure
+autonomy: act_with_approval
+owner:
+  business: "Director, Governance, Risk and Compliance"
+  technical: "GRC Engineering"
+  sponsor_active: true
+data:
+  - {name: SOC 2 and policy evidence library, classification: confidential, personal_data: false}
+untrusted_inputs: [uploaded_documents]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [evidence.read, drafts.write, customer_portal.upload]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-12
+tools:
+  - {name: search_evidence, action: read}
+  - {name: save_draft, action: write}
+  - {name: upload_to_customer_portal, action: external_send, requires_human_approval: true, allowlist: [customer-portal]}
+mcp_servers:
+  - {name: trust-center-connector, publisher: third_party, verified: true, version_pinned: false}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

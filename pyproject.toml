@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentreview"
+version = "0.1.0"
+description = "Security design review for AI agents and MCP connections, with a decision record a named owner signs."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Frank Akah" }]
+requires-python = ">=3.10"
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+llm = ["anthropic>=0.40"]
+
+[project.scripts]
+agentreview = "agentreview.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["agentreview*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

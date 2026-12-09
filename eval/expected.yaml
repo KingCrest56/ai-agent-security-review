@@ -1,0 +1,23 @@
+# Known correct reviews, written by hand from each manifest before the checks were run.
+# decision: approve | approve_with_conditions | reject
+# findings: check ID -> severity (block | condition)
+AG-01: {decision: approve, tier: low, findings: {}}
+AG-02: {decision: reject, tier: high, findings: {IAM-02: block, TOOL-01: block, TOOL-02: block}}
+AG-03: {decision: approve_with_conditions, tier: high, findings: {TOOL-02: condition}}
+AG-04: {decision: reject, tier: high, findings: {TOOL-01: block, TOOL-02: block, LOG-01: block}}
+AG-05: {decision: approve_with_conditions, tier: medium, findings: {EXEC-01: condition}}
+AG-06: {decision: reject, tier: high, findings: {IAM-01: block, EXEC-01: block}}
+AG-07: {decision: approve_with_conditions, tier: medium, findings: {HUM-02: condition}}
+AG-08: {decision: reject, tier: high, findings: {HUM-01: block}}
+AG-09: {decision: approve_with_conditions, tier: medium, findings: {SUP-01: condition}}
+AG-10: {decision: approve, tier: medium, findings: {}}
+AG-11: {decision: approve_with_conditions, tier: medium, findings: {IAM-02: condition, OWN-02: condition}}
+AG-12: {decision: approve_with_conditions, tier: medium, findings: {IAM-05: condition, MEM-01: condition}}
+AG-13: {decision: reject, tier: medium, findings: {A2A-01: block}}
+AG-14: {decision: approve_with_conditions, tier: medium, findings: {IAM-03: condition, IAM-04: condition}}
+AG-15: {decision: approve, tier: medium, findings: {}}
+AG-16: {decision: reject, tier: medium, findings: {SUP-01: block}}
+AG-17: {decision: reject, tier: high, findings: {DATA-01: block}}
+AG-18: {decision: approve, tier: medium, findings: {}}
+AG-19: {decision: reject, tier: low, findings: {OWN-01: block}}
+AG-20: {decision: approve_with_conditions, tier: medium, findings: {OWN-03: condition, LOG-02: condition}}

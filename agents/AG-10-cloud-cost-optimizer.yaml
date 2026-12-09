@@ -1,0 +1,25 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+id: AG-10
+name: Cloud cost optimizer
+purpose: Finds unattached storage volumes and proposes deleting them; a cloud engineer approves each deletion.
+environment: aws
+autonomy: act_with_approval
+owner:
+  business: "Director, Cloud Operations"
+  technical: "Cloud Platform team"
+  sponsor_active: true
+data:
+  - {name: Cloud billing and inventory data, classification: internal, personal_data: false}
+untrusted_inputs: [none]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [ec2.describe_volumes, ec2.delete_volume]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: list_unattached_volumes, action: read}
+  - {name: delete_volume, action: delete, requires_human_approval: true}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

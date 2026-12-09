@@ -1,0 +1,47 @@
+{
+  "schema": "agentreview.decision/1",
+  "agentreview_version": "0.1.0",
+  "agent": "AG-03",
+  "name": "Invoice triage agent",
+  "manifest_sha": "6e8f0df61f24",
+  "reviewed_on": "2026-12-08",
+  "risk_tier": "high",
+  "tier_reasons": [
+    "can move money or change access"
+  ],
+  "recommendation": "approve_with_conditions",
+  "decision_owner": "Director, Accounts Payable",
+  "conditions_owner": "Finance Systems Engineering",
+  "conditions_due": "2027-01-07",
+  "next_review": "2027-03-08",
+  "residual_risk": "Until the 1 condition(s) are met by 2027-01-07, these risks remain open: no path from untrusted content to unapproved action. Director, Accounts Payable accepts them by recording the decision.",
+  "summary": "Invoice triage agent is a high-risk agent: can move money or change access, and the recommendation is to approve with conditions [DECISION]. It may go live once the owner accepts: no path from untrusted content to unapproved action [TOOL-02]. Director, Accounts Payable signs the decision, and the agent comes back for review by 2027-03-08 [DECISION].",
+  "summary_source": "template",
+  "findings": [
+    {
+      "check": "TOOL-02",
+      "title": "No path from untrusted content to unapproved action",
+      "severity": "condition",
+      "detail": "Untrusted content reaches an agent with high-impact tools. Approvals are in place, but the content is not kept apart from the agent's instructions.",
+      "evidence": [
+        "untrusted_inputs = ['email']",
+        "controls.input_isolation = False"
+      ],
+      "owasp": [
+        "ASI01",
+        "ASI02"
+      ],
+      "stride": [
+        "Tampering",
+        "Spoofing"
+      ],
+      "nist_ai_rmf": [
+        "MAP",
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.6"
+      ]
+    }
+  ]
+}

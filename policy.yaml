@@ -1,0 +1,17 @@
+# Review policy for a FICTIONAL organization. Every threshold the checks use lives here,
+# so a risk committee can change the bar without touching code.
+organization: Acme Financial (fictional)
+
+max_secret_rotation_days: 90        # a static secret, where allowed at all, rotates at least this often
+max_days_since_access_review: 90    # agent identities are access-reviewed quarterly, like any account
+min_log_retention_days: 365         # prompts and tool calls kept long enough to investigate
+
+condition_due_days:                 # how long the technical owner has to meet a condition
+  high: 30
+  medium: 60
+  low: 90
+
+review_every_days:                  # when an approved agent comes back for review
+  high: 90
+  medium: 180
+  low: 365

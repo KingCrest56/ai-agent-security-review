@@ -1,0 +1,92 @@
+{
+  "schema": "agentreview.decision/1",
+  "agentreview_version": "0.1.0",
+  "agent": "AG-02",
+  "name": "Helpdesk password-reset agent",
+  "manifest_sha": "9541cd4f2267",
+  "reviewed_on": "2026-12-08",
+  "risk_tier": "high",
+  "tier_reasons": [
+    "can move money or change access",
+    "acts on its own with high-impact tools"
+  ],
+  "recommendation": "reject",
+  "decision_owner": "Director, IT Service Desk",
+  "conditions_owner": "Identity Engineering",
+  "conditions_due": null,
+  "next_review": null,
+  "residual_risk": "Not acceptable as designed: 3 blocking finding(s) must be fixed and the agent re-reviewed before go-live. No one can accept these risks on the agent's behalf.",
+  "summary": "Helpdesk password-reset agent is a high-risk agent: can move money or change access, acts on its own with high-impact tools, and the recommendation is to reject [DECISION]. It cannot go live until these are fixed: short-lived credentials [IAM-02]; human approval for high-impact actions [TOOL-01]; no path from untrusted content to unapproved action [TOOL-02].",
+  "summary_source": "template",
+  "findings": [
+    {
+      "check": "IAM-02",
+      "title": "Short-lived credentials",
+      "severity": "block",
+      "detail": "A static secret that is not rotated at least every 90 days. A leaked secret would keep working.",
+      "evidence": [
+        "identity.credential = 'static_secret'",
+        "identity.secret_rotation_days = 365"
+      ],
+      "owasp": [
+        "ASI03"
+      ],
+      "stride": [
+        "Spoofing"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.6"
+      ]
+    },
+    {
+      "check": "TOOL-01",
+      "title": "Human approval for high-impact actions",
+      "severity": "block",
+      "detail": "Tool 'reset_password' can identity admin with no person approving each action.",
+      "evidence": [
+        "tools[1].action = 'identity_admin'",
+        "tools[1].requires_human_approval = False"
+      ],
+      "owasp": [
+        "ASI02"
+      ],
+      "stride": [
+        "Tampering"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.9"
+      ]
+    },
+    {
+      "check": "TOOL-02",
+      "title": "No path from untrusted content to unapproved action",
+      "severity": "block",
+      "detail": "Content from outside the company (tickets) can steer the agent straight into an unapproved high-impact action (reset_password). Hidden instructions in one email or document would be enough.",
+      "evidence": [
+        "untrusted_inputs = ['tickets']",
+        "tools[1].action = 'identity_admin'"
+      ],
+      "owasp": [
+        "ASI01",
+        "ASI02"
+      ],
+      "stride": [
+        "Tampering",
+        "Spoofing"
+      ],
+      "nist_ai_rmf": [
+        "MAP",
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.6"
+      ]
+    }
+  ]
+}

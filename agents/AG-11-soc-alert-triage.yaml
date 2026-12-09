@@ -1,0 +1,26 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+id: AG-11
+name: SOC alert triage agent
+purpose: Groups related security alerts, adds context and opens an incident ticket for the on-call analyst.
+environment: azure
+autonomy: act_with_approval
+owner:
+  business: "Director, Security Operations"
+  technical: "Detection Engineering"
+  sponsor_active: true
+data:
+  - {name: Security alerts and sign-in logs, classification: confidential, personal_data: true}
+untrusted_inputs: [none]
+identity:
+  type: service_account
+  credential: static_secret
+  secret_rotation_days: 60
+  scopes: [alerts.read, incidents.create]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-25
+tools:
+  - {name: read_alerts, action: read}
+  - {name: create_incident, action: write}
+controls: {kill_switch: false, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

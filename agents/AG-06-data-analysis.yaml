@@ -1,0 +1,26 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+id: AG-06
+name: Transaction analysis agent
+purpose: Answers analysts' questions about customer transactions by writing and running Python against the data warehouse.
+environment: aws
+autonomy: act_autonomously
+owner:
+  business: "Head of Fraud Analytics"
+  technical: "Data Platform team"
+  sponsor_active: true
+data:
+  - {name: Customer transactions, classification: restricted, personal_data: true}
+untrusted_inputs: [none]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: ["warehouse:*"]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-18
+tools:
+  - {name: query_warehouse, action: read}
+  - {name: save_report, action: write}
+code_execution: {enabled: true, sandboxed: false, network_egress: false}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

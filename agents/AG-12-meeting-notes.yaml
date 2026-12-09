@@ -1,0 +1,26 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+id: AG-12
+name: Meeting notes agent
+purpose: Joins client meetings as the organizer, writes notes and action items, and remembers context for the next meeting.
+environment: saas
+autonomy: act_autonomously
+owner:
+  business: "Head of Client Relationships"
+  technical: "Collaboration Platform team"
+  sponsor_active: true
+data:
+  - {name: Meeting transcripts, classification: confidential, personal_data: true}
+untrusted_inputs: [customer_chat]
+identity:
+  type: user_delegated
+  credential: short_lived_token
+  scopes: [meetings.transcript.read, notes.write]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-08
+tools:
+  - {name: read_transcript, action: read}
+  - {name: publish_notes, action: write}
+memory: {persistent: true, writes_from_untrusted: true, validated: false}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

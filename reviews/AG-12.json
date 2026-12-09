@@ -1,0 +1,71 @@
+{
+  "schema": "agentreview.decision/1",
+  "agentreview_version": "0.1.0",
+  "agent": "AG-12",
+  "name": "Meeting notes agent",
+  "manifest_sha": "b9c95df828aa",
+  "reviewed_on": "2026-12-08",
+  "risk_tier": "medium",
+  "tier_reasons": [
+    "reads confidential or personal data",
+    "can change things",
+    "reads content from outside the company"
+  ],
+  "recommendation": "approve_with_conditions",
+  "decision_owner": "Head of Client Relationships",
+  "conditions_owner": "Collaboration Platform team",
+  "conditions_due": "2027-02-06",
+  "next_review": "2027-06-06",
+  "residual_risk": "Until the 2 condition(s) are met by 2027-02-06, these risks remain open: delegated access; memory integrity. Head of Client Relationships accepts them by recording the decision.",
+  "summary": "Meeting notes agent is a medium-risk agent: reads confidential or personal data, can change things, reads content from outside the company, and the recommendation is to approve with conditions [DECISION]. It may go live once the owner accepts: delegated access [IAM-05]; memory integrity [MEM-01]. Head of Client Relationships signs the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
+  "summary_source": "template",
+  "findings": [
+    {
+      "check": "IAM-05",
+      "title": "Delegated access",
+      "severity": "condition",
+      "detail": "The agent acts on its own using a person's delegated access, so its actions look like that person's.",
+      "evidence": [
+        "identity.type = 'user_delegated'",
+        "autonomy = 'act_autonomously'"
+      ],
+      "owasp": [
+        "ASI03",
+        "ASI09"
+      ],
+      "stride": [
+        "Spoofing",
+        "Repudiation"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.9"
+      ]
+    },
+    {
+      "check": "MEM-01",
+      "title": "Memory integrity",
+      "severity": "condition",
+      "detail": "Untrusted content is written to long-term memory without checks, so one poisoned input can shape every later session.",
+      "evidence": [
+        "memory.persistent = True",
+        "memory.writes_from_untrusted = True",
+        "memory.validated = False"
+      ],
+      "owasp": [
+        "ASI06"
+      ],
+      "stride": [
+        "Tampering"
+      ],
+      "nist_ai_rmf": [
+        "MEASURE"
+      ],
+      "iso42001": [
+        "A.7"
+      ]
+    }
+  ]
+}

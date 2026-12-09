@@ -1,0 +1,26 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+id: AG-08
+name: Candidate screening agent
+purpose: Reads applications and moves candidates to "interview" or "decline" in the hiring system.
+environment: azure
+autonomy: act_autonomously
+affects_individuals: true
+owner:
+  business: "VP, Talent Acquisition"
+  technical: "HR Systems team"
+  sponsor_active: true
+data:
+  - {name: Job applications and resumes, classification: confidential, personal_data: true}
+untrusted_inputs: [uploaded_documents]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [hiring.applications.read, hiring.candidate_status.write]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-05
+tools:
+  - {name: read_applications, action: read}
+  - {name: update_candidate_status, action: write}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

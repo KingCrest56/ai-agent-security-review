@@ -1,0 +1,25 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+id: AG-15
+name: Marketing content agent
+purpose: Researches public sources and drafts blog posts for the marketing team to edit and publish.
+environment: saas
+autonomy: act_with_approval
+owner:
+  business: "Director, Marketing"
+  technical: "Marketing Technology team"
+  sponsor_active: true
+data:
+  - {name: Brand guidelines, classification: public, personal_data: false}
+untrusted_inputs: [web]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [web.search, drafts.write]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-10-28
+tools:
+  - {name: search_web, action: read}
+  - {name: save_draft, action: write}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

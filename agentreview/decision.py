@@ -1,0 +1,153 @@
+"""From findings to a decision record a named owner signs.
+
+The tool recommends; a person decides. A recommendation of "approve with conditions" only
+becomes a go-live decision when the business owner records it in decisions/<agent id>.yaml
+against this exact version of the manifest.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from .checks import BLOCK, CONDITION, Finding
+from .manifest import HIGH_IMPACT_ACTIONS, Manifest
+from .policy import Policy
+
+APPROVE, CONDITIONS, REJECT = "approve", "approve_with_conditions", "reject"
+LABEL = {APPROVE: "Approve", CONDITIONS: "Approve with conditions", REJECT: "Reject"}
+
+
+def risk_tier(m: Manifest) -> tuple[str, list[str]]:
+    """High, medium or low, with the reasons. Drives due dates and how often the agent is re-reviewed."""
+    data = m.raw.get("data") or []
+    actions = {t.get("action") for t in m.tools}
+    high, medium = [], []
+    if actions & {"payment", "identity_admin"}:
+        high.append("can move money or change access")
+    if any(d.get("classification") == "restricted" for d in data):
+        high.append("reads restricted data")
+    if m.get("affects_individuals"):
+        high.append("affects decisions about people")
+    if m.raw.get("autonomy") == "act_autonomously" and actions & HIGH_IMPACT_ACTIONS:
+        high.append("acts on its own with high-impact tools")
+    if high:
+        return "high", high
+    if any(d.get("classification") == "confidential" or d.get("personal_data") for d in data):
+        medium.append("reads confidential or personal data")
+    if actions - {"read"}:
+        medium.append("can change things")
+    if m.untrusted_inputs:
+        medium.append("reads content from outside the company")
+    if medium:
+        return "medium", medium
+    return "low", ["read-only, internal data, no outside content"]
+
+
+@dataclass(frozen=True)
+class Review:
+    manifest: Manifest
+    findings: tuple[Finding, ...]
+    tier: str
+    tier_reasons: tuple[str, ...]
+    recommendation: str
+    reviewed_on: dt.date
+    conditions_due: dt.date | None
+    next_review: dt.date | None
+    residual_risk: str
+    summary: str = ""
+    summary_source: str = "template"
+    notes: tuple[str, ...] = field(default=())
+
+    @property
+    def blocking(self) -> list[Finding]:
+        return [f for f in self.findings if f.severity == BLOCK]
+
+    @property
+    def conditions(self) -> list[Finding]:
+        return [f for f in self.findings if f.severity == CONDITION]
+
+    @property
+    def decision_owner(self) -> str:
+        return (self.manifest.raw.get("owner") or {}).get("business") or "(none named)"
+
+    @property
+    def conditions_owner(self) -> str:
+        return (self.manifest.raw.get("owner") or {}).get("technical") or "(none named)"
+
+
+def decide(m: Manifest, findings: list[Finding], policy: Policy, today: dt.date) -> Review:
+    tier, reasons = risk_tier(m)
+    blocking = [f for f in findings if f.severity == BLOCK]
+    conditions = [f for f in findings if f.severity == CONDITION]
+    owner = (m.raw.get("owner") or {}).get("business") or "the business owner"
+    if blocking:
+        rec, due, nxt = REJECT, None, None
+        residual = (f"Not acceptable as designed: {len(blocking)} blocking finding(s) must be fixed and the agent "
+                    "re-reviewed before go-live. No one can accept these risks on the agent's behalf.")
+    elif conditions:
+        rec = CONDITIONS
+        due = today + dt.timedelta(days=policy.condition_due_days[tier])
+        nxt = today + dt.timedelta(days=policy.review_every_days[tier])
+        residual = (f"Until the {len(conditions)} condition(s) are met by {due}, these risks remain open: "
+                    + "; ".join(sorted({f.check.title.lower() for f in conditions}))
+                    + f". {owner} accepts them by recording the decision.")
+    else:
+        rec, due = APPROVE, None
+        nxt = today + dt.timedelta(days=policy.review_every_days[tier])
+        residual = f"No open findings. {owner} remains accountable for the agent's use."
+    return Review(m, tuple(findings), tier, tuple(reasons), rec, today, due, nxt, residual)
+
+
+# --- Recorded decisions --------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class RecordedDecision:
+    agent: str
+    manifest_sha: str
+    decision: str
+    decided_by: str
+    decided_on: dt.date
+    conditions_accepted: tuple[str, ...]
+
+
+def load_decision(path: str | Path) -> RecordedDecision:
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    on = raw.get("decided_on")
+    return RecordedDecision(
+        agent=str(raw.get("agent", "")), manifest_sha=str(raw.get("manifest_sha", "")),
+        decision=str(raw.get("decision", "")), decided_by=str(raw.get("decided_by", "")),
+        decided_on=on if isinstance(on, dt.date) else dt.date.fromisoformat(str(on)),
+        conditions_accepted=tuple(raw.get("conditions_accepted") or ()),
+    )
+
+
+def gate(review: Review, recorded: RecordedDecision | None) -> tuple[bool, str]:
+    """May this version of the agent go live? Returns (allowed, why)."""
+    m = review.manifest
+    if review.recommendation == REJECT:
+        return False, f"{len(review.blocking)} blocking finding(s). Fix them and resubmit; a rejection cannot be signed off."
+    if review.recommendation == APPROVE:
+        return True, "No findings."
+    if recorded is None:
+        return False, (f"Approve with conditions needs a decision from {review.decision_owner}: add "
+                       f"decisions/{m.id}.yaml for manifest version {m.sha}.")
+    problems = []
+    if recorded.agent != m.id:
+        problems.append(f"the decision is for {recorded.agent}, not {m.id}")
+    if recorded.manifest_sha != m.sha:
+        problems.append(f"the decision was made on manifest version {recorded.manifest_sha}, but this is {m.sha}; "
+                        "the design changed after sign-off")
+    if recorded.decision != CONDITIONS:
+        problems.append(f"the recorded decision is '{recorded.decision}', not '{CONDITIONS}'")
+    if recorded.decided_by != review.decision_owner:
+        problems.append(f"decided by '{recorded.decided_by}', but the accountable owner is '{review.decision_owner}'")
+    missing = sorted({f.id for f in review.conditions} - set(recorded.conditions_accepted))
+    if missing:
+        problems.append(f"conditions not accepted: {', '.join(missing)}")
+    if problems:
+        return False, "The recorded decision does not cover this review: " + "; ".join(problems) + "."
+    return True, f"{recorded.decided_by} accepted {len(recorded.conditions_accepted)} condition(s) on {recorded.decided_on}."
