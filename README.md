@@ -32,8 +32,8 @@ The answer key and the planted flaws were written by the person who wrote the ru
 
 ## See it on a pull request
 
-- **[Demo #1: a vendor payments copilot is rejected](https://github.com/KingCrest56/ai-agent-security-review/pull/1).** It reads supplier email, changes vendor bank details and releases payments on its own. The review comment lists four blocking findings, and the check fails.
-- **[Demo #2: a vendor onboarding assistant waits for its owner, then passes](https://github.com/KingCrest56/ai-agent-security-review/pull/2).** The first commit is approved with conditions, and the check fails while it waits for the owner's decision. The second commit adds the Director, Procurement's decision for that exact design, and the check passes.
+- **[Demo #1: a vendor payments copilot is rejected](https://github.com/KingCrest56/ai-agent-security-review/pull/1).** It reads supplier email, changes vendor bank details and releases payments on its own. The review comment lists five blocking findings, including the bank-details change with no approval, and the check fails.
+- **[Demo #2: a vendor onboarding assistant waits for its owner, then passes](https://github.com/KingCrest56/ai-agent-security-review/pull/2).** The first commit is approved with conditions, and the check fails while it waits for the owner's decision. The second commit adds the Director, Procurement's decision for that exact design, and the check passes. When the design later changed, the signature stopped covering it until the Director signed again for the new version.
 
 Both stay open as live examples.
 
