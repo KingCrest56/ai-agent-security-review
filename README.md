@@ -29,7 +29,7 @@ On a pull request, the review is posted as a comment, and the check fails until 
 | Twelve fictional months, with and without anyone acting on the weekly report | Left alone, **all 12** approved agents fell out of compliance within three months; acted on, the report caught every event ([simulation](docs/simulation.md)) |
 | Independent teardown: 25 findings and a blind test of 12 adversarial agents | First version: **all 12** blind cases more lenient than the independent key, 10 approved outright. Fixed version: **none** approved as submitted, **none** more lenient once gaps are filled honestly; **4 of 12** still pass if the submitter states something false about a control ([review](docs/independent-review.md), [blind results](eval/blind/results.md)) |
 | Fix proposals, checked against six guardrails on every agent and every planted flaw | **0** guardrail breaches: no access widened, no control loosened, no attestation written by the tool ([tests](tests/test_remediate.py)) |
-| Automated tests, run on every push | **104** |
+| Automated tests, run on every push | **105** |
 
 The answer key and the planted flaws were written by the person who wrote the rules, so they show the rules do what was intended. They cannot show the intent is complete. That is why a separate reviewer tore the tool down and wrote its own test agents blind ([what it found, and what changed](docs/independent-review.md)). The fixes were made after reading those cases, so the re-run is no longer blind; a new blind set is the next real test.
 
@@ -136,7 +136,7 @@ agentreview remediate --out fixes     # draft fixes for every live agent that ne
 agentreview report --history h.jsonl  # the monthly report for executives, from the weekly numbers
 agentreview simulate --reports docs/reports   # twelve fictional months, and the reports they produce
 agentreview checks                    # the check catalogue
-pytest -q                             # 104 tests
+pytest -q                             # 105 tests
 ```
 
 To review your own agent, copy a file in [agents/](agents/) and describe it. Thresholds such as access-review frequency, secret rotation and log retention live in [policy.yaml](policy.yaml).
