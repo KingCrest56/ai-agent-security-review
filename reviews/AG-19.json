@@ -4,7 +4,7 @@
   "agent": "AG-19",
   "name": "Operations knowledge-base agent",
   "manifest_sha": "4d0420780f773dac132eba12d41cf00db725bf8cfc58a725530f0686a4dc9376",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "VP, Operations (vacant)"
   ],

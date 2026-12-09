@@ -1,9 +1,19 @@
 name: Inventory status
 
-# The control after go-live. Every week, re-run every review as of today and compare the inventory
-# with the identity provider's export: lapsed approvals, overdue conditions and re-reviews, expiring
-# identities, shadow agents, unapproved agents running, and scope drift. The report goes to the run
-# summary and to one issue that is updated in place.
+# The control after go-live, run every week:
+#
+# 1. Re-run every review as of today and compare the inventory with the identity provider's export:
+#    lapsed approvals, overdue conditions and re-reviews, expiring identities, shadow agents,
+#    unapproved agents running, and scope drift. The report goes to one issue, updated in place.
+# 2. Test the control itself: plant the known flaws and confirm every one is still caught.
+# 3. Keep the week's numbers on the status-history branch, and in the first week of each month
+#    post the monthly report for executives, built only from those numbers.
+# 4. Draft fixes for agents that need them: one fix branch and one issue per agent, for the owning
+#    team to review and apply. The workflow never merges a fix and cannot: main is protected.
+#
+# A run started by hand with a date is a dry run: it writes the reports and proposals as files to
+# the run, and changes nothing in the repository. Set the repository variable REMEDIATION_ENABLED
+# to false (or remediation.enabled in policy.yaml) to stop the fix proposals.
 #
 # The sample inventory is fictional and deliberately not maintained, so from early 2027 this report
 # shows it falling out of compliance, as scenario A in docs/simulation.md predicts.
@@ -12,36 +22,166 @@ on:
   schedule:
     - cron: "17 13 * * 1"   # Mondays, 13:17 UTC
   workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Review date, YYYY-MM-DD. Leave empty for today; any date makes a dry run."
+        required: false
+        default: ""
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   status:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the status-history branch only
+      issues: write
+    env:
+      DRY_RUN: ${{ inputs.as_of != '' && 'true' || 'false' }}
+      AS_OF: ${{ inputs.as_of }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: pip install -e .
-      - name: Build the status report
+      - name: Build the status report and test the control itself
         run: |
-          agentreview status --out status.md > /dev/null || true
+          AS_OF="${AS_OF:-$(date -u +%F)}"
+          echo "AS_OF=$AS_OF" >> "$GITHUB_ENV"
+          agentreview status --as-of "$AS_OF" --self-test --out status.md --json snapshot.json > /dev/null || true
           cat status.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Update the status issue
+      - name: Keep the week's numbers
+        if: env.DRY_RUN == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin status-history > /dev/null; then
+            git fetch -q origin status-history:status-history
+            git worktree add -q hist status-history
+          else
+            git worktree add -q --detach hist
+            git -C hist checkout -q --orphan status-history
+            git -C hist rm -rqf .
+          fi
+          jq -c . snapshot.json >> hist/history.jsonl
+          printf '# Weekly status history\n\nOne line per weekly run of the Inventory status workflow. The monthly executive report is built from this file only. Written by the workflow; do not edit by hand.\n' > hist/README.md
+          git -C hist add history.jsonl README.md
+          git -C hist commit -qm "Weekly status $AS_OF"
+          git -C hist push -q origin status-history
+      - name: Monthly report for executives (first week of the month)
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            jq -c . snapshot.json > history.jsonl
+            agentreview report --history history.jsonl --month "${AS_OF:0:7}" --out monthly.md > /dev/null
+          elif [ "$(date -u -d "$AS_OF" +%d)" -le 7 ]; then
+            agentreview report --history hist/history.jsonl --as-of "$AS_OF" --out monthly.md > /dev/null
+          fi
+          if [ -f monthly.md ]; then cat monthly.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Update the status issue, and post the monthly report
+        if: env.DRY_RUN == 'false'
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
-            const report = require('fs').readFileSync('status.md', 'utf8');
-            const title = 'AI agent inventory status (fictional inventory)';
-            const body = '_Updated weekly by the Inventory status workflow. The inventory is fictional and not maintained on purpose._\n\n' + report;
+            const fs = require('fs');
             const { owner, repo } = context.repo;
             const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open' });
-            const existing = issues.find(i => i.title === title);
+            const mine = (title) => issues.find(i => i.title === title && i.user && i.user.login === 'github-actions[bot]');
+            const title = 'AI agent inventory status (fictional inventory)';
+            const body = '_Updated weekly by the Inventory status workflow. The inventory is fictional and not maintained on purpose._\n\n' + fs.readFileSync('status.md', 'utf8');
+            const existing = mine(title);
             if (existing) {
               await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
             } else {
               await github.rest.issues.create({ owner, repo, title, body });
             }
+            if (fs.existsSync('monthly.md')) {
+              const report = fs.readFileSync('monthly.md', 'utf8');
+              const heading = report.split('\n')[0].replace(/^# /, '');
+              if (!mine(heading)) {
+                await github.rest.issues.create({ owner, repo, title: heading, body: report, labels: ['exec-report'] });
+              }
+            }
+      - name: Keep the reports with the run
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: status-${{ env.AS_OF }}-${{ github.run_attempt }}
+          path: |
+            status.md
+            snapshot.json
+            monthly.md
+          if-no-files-found: ignore
+          retention-days: 400
+
+  fixes:
+    needs: status
+    if: vars.REMEDIATION_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # fix/AG-xx branches only; main is protected and the bot cannot merge
+      issues: write
+    env:
+      DRY_RUN: ${{ inputs.as_of != '' && 'true' || 'false' }}
+      AS_OF: ${{ inputs.as_of }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Draft fixes for the agents that need them
+        run: |
+          AS_OF="${AS_OF:-$(date -u +%F)}"
+          agentreview remediate --as-of "$AS_OF" --out remediation --repo "${{ github.repository }}"
+      - name: Push one fix branch per agent
+        if: env.DRY_RUN == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for meta in remediation/*/meta.json; do
+            [ -e "$meta" ] || continue
+            [ "$(jq -r .has_change "$meta")" = "true" ] || continue
+            agent=$(jq -r .agent "$meta"); path=$(jq -r .path "$meta"); branch=$(jq -r .branch "$meta")
+            case "$agent" in AG-[0-9][0-9]*) ;; *) echo "unexpected agent id" >&2; exit 1 ;; esac
+            case "$path" in agents/*.yaml|agents/*.yml) ;; *) echo "unexpected path" >&2; exit 1 ;; esac
+            git checkout -q -B "$branch" origin/main
+            cp "$(dirname "$meta")/manifest.yaml" "$path"
+            git add "$path"
+            git commit -qm "Proposed fixes for $agent, drafted by the weekly review. Apply by merging after review." || continue
+            git push -q -f origin "$branch"
+          done
+      - name: Open or update one issue per agent
+        if: env.DRY_RUN == 'false'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const { owner, repo } = context.repo;
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open' });
+            if (!fs.existsSync('remediation')) return;
+            for (const dir of fs.readdirSync('remediation')) {
+              const metaPath = path.join('remediation', dir, 'meta.json');
+              if (!fs.existsSync(metaPath)) continue;
+              const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+              const body = fs.readFileSync(path.join('remediation', dir, 'issue.md'), 'utf8');
+              const marker = `<!-- agentreview-remediation:${meta.agent} -->`;
+              const existing = issues.find(i => i.user && i.user.login === 'github-actions[bot]' && i.body && i.body.startsWith(marker));
+              if (existing) {
+                await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+              } else {
+                await github.rest.issues.create({ owner, repo, title: meta.title, body, labels: ['agent-fix'] });
+              }
+            }
+      - name: Keep the proposals with the run
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fix-proposals-${{ github.run_id }}-${{ github.run_attempt }}
+          path: remediation
+          if-no-files-found: ignore
+          retention-days: 400

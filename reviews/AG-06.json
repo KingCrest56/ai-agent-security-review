@@ -4,7 +4,7 @@
   "agent": "AG-06",
   "name": "Transaction analysis agent",
   "manifest_sha": "745b970259fe4543db6acea29fcabc3470d770e24e872494e51c0de52b016a18",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Head of Fraud Analytics",
     "CISO"

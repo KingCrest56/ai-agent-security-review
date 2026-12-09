@@ -2,11 +2,13 @@
 # owners", a signed decision is only as good as the approval behind it. In this demo one account
 # holds every role; in a real deployment each line names a different team:
 #   decisions/    the accountable business owners (and the CISO for high-risk agents)
+#   exceptions/   the risk approvers (CISO): more time for a condition, in writing
 #   owners.yaml   Risk: who may own an agent and accept its risk
 #   policy.yaml   the risk committee: thresholds, due dates, approval authority
 #   agentreview/  Security Architecture: the checks themselves
 #   .github/      Security Architecture: the workflows that enforce them
 /decisions/    @KingCrest56
+/exceptions/   @KingCrest56
 /owners.yaml   @KingCrest56
 /policy.yaml   @KingCrest56
 /agentreview/  @KingCrest56

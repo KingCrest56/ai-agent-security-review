@@ -1,0 +1,35 @@
+name: Ask for an exception
+description: More time to meet a condition, accepted in writing by a risk approver. Not for blocking findings.
+title: "Exception request: AG-__ <check>"
+labels: [exception-request]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An exception gives more time to meet a **condition**. A blocking finding cannot be excepted: a rejected
+        agent stays rejected until it is fixed. If approved, a risk approver signs an `exceptions/` file that ends
+        on its own, at most 90 days after signing (policy.yaml). Fictional organization; do not enter real data.
+  - type: input
+    id: agent
+    attributes: {label: Agent ID, placeholder: AG-11}
+    validations: {required: true}
+  - type: input
+    id: check
+    attributes: {label: Condition (check ID), placeholder: IAM-02}
+    validations: {required: true}
+  - type: textarea
+    id: reason
+    attributes: {label: Why it cannot be met by its due date}
+    validations: {required: true}
+  - type: textarea
+    id: compensating
+    attributes: {label: What reduces the risk meanwhile, description: "For example: secret rotated every 30 days, alerts on any use outside the agent's host."}
+    validations: {required: true}
+  - type: input
+    id: until
+    attributes: {label: Date you need, description: At most 90 days from signing., placeholder: "2027-03-31"}
+    validations: {required: true}
+  - type: input
+    id: owner
+    attributes: {label: Business owner who accepts this, description: Must be on the owners.yaml list.}
+    validations: {required: true}

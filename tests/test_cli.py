@@ -149,3 +149,43 @@ def test_submitter_text_cannot_inject_markup_into_the_comment(tmp_path, monkeypa
     import re
     assert "<img" not in comment and "@ciso" not in comment
     assert not re.search(r"(?<!\\)\]\(http", comment)  # the link is escaped, so it does not render
+
+
+def test_a_pull_request_gets_one_click_fixes_for_a_flawed_agent(tmp_path, monkeypatch):
+    repo, run = _git_repo(tmp_path)
+    text = (repo / "agents" / "AG-04-payment-release.yaml").read_text().replace("id: AG-04", "id: AG-23")
+    (repo / "agents" / "AG-23-payment-release-copy.yaml").write_text(text)
+    run("add", "agents/AG-23-payment-release-copy.yaml")
+    _commit(run, "new agent")
+    monkeypatch.chdir(repo)
+    assert main(["gate", "--base", "main", "--agents", "agents", "--decisions", "decisions",
+                 "--policy", str(ROOT / "policy.yaml"), "--as-of", "2026-12-08", "--comment", "comment.md",
+                 "--suggestions", "suggestions.json"]) == 1
+    suggestions = json.loads((repo / "suggestions.json").read_text())
+    assert suggestions and all(s["path"] == "agents/AG-23-payment-release-copy.yaml" for s in suggestions)
+    assert any("requires_human_approval: true" in s["body"] for s in suggestions)
+    comment = (repo / "comment.md").read_text()
+    assert "Proposed fixes." in comment and "Commit suggestion" in comment
+
+
+def test_a_control_newly_claimed_on_a_pull_request_needs_its_proof(tmp_path, monkeypatch):
+    repo, run = _git_repo(tmp_path)
+    path = repo / "agents" / "AG-03-invoice-triage.yaml"
+    path.write_text(path.read_text().replace("input_isolation: false", "input_isolation: true"))
+    _commit(run)
+    _gate(repo, monkeypatch)
+    comment = (repo / "comment.md").read_text()
+    assert "newly claimed with no evidence" in comment and "controls.input\\_isolation" in comment
+
+
+def test_an_exception_on_a_pull_request_is_checked(tmp_path, monkeypatch):
+    repo, run = _git_repo(tmp_path)
+    (repo / "exceptions").mkdir()
+    (repo / "exceptions" / "AG-11-IAM-02.yaml").write_text(
+        "agent: AG-11\ncheck: IAM-02\nreason: r\ncompensating_control: c\n"
+        "approvals:\n  - {role: Treasurer, date: 2026-12-01}\nexpires: 2027-12-31\n")
+    run("add", "exceptions")
+    _commit(run)
+    assert _gate(repo, monkeypatch) == 1
+    comment = (repo / "comment.md").read_text()
+    assert "risk approver" in comment and "at most 90 days" in comment
