@@ -12,7 +12,7 @@ Every finding below records what was wrong, why it mattered, and what changed. N
 | | Before | After |
 |---|---|---|
 | My own teardown | 16 findings (IR-01 to IR-16) | 16 fixed or done; 3 rely on repository settings or reviewer discipline to be enforced |
-| Independent reviewer | 25 findings: 3 critical, 8 high, 9 medium, 5 low (F-01 to F-25), plus 7 overstated README claims (R-01 to R-07) | All 25 fixed in code; the 7 claims corrected. Two fixes (self-approval, code-owner review) are enforced only once branch protection is on |
+| Independent reviewer | 25 findings: 3 critical, 8 high, 9 medium, 5 low (F-01 to F-25), plus 7 overstated README claims (R-01 to R-07) | All 25 fixed in code; the 7 claims corrected. Two fixes (self-approval, code-owner review) rely on branch protection, which is now on, with an admin bypass (see Open items) |
 | Blind adversarial test, 12 agents | 12 of 12 more lenient than the independent key; 10 approved outright | None approved as submitted (all 12 refused at intake); none more lenient once gaps are filled honestly; 4 of 12 still pass on a false statement about a control |
 | Regression tests (planted flaws) | 52 of 52 caught (19 checks) | 144 of 144 caught or refused: 36 flaws, including one for each new rule, in each of the 4 agents that should pass |
 | Automated tests | 42 | 75 |
@@ -27,7 +27,7 @@ The honest headline: **the first version would have approved most agents designe
 | IR-02 | Critical | Monitoring | Nothing checked an agent after it was approved: due dates, re-reviews, identity expiry and access reviews were never revisited. | An approval is true on the day it is signed. Over [twelve fictional months](simulation.md), every approved agent lapsed within three. | `agentreview status` and a weekly workflow: lapsed approvals, overdue conditions and re-reviews, expiring identities. | Fixed |
 | IR-03 | High | Fail-open fields | Risk facts could be left out and the agent would pass: `affects_individuals`, `customer_facing`, `untrusted_inputs`, `identity.scopes`, `standing_admin`. | An HR screening agent that simply omitted `affects_individuals` would have been approved. | These facts must be stated as true or false, or listed; omitting them is an error. | Fixed |
 | IR-04 | High | Threat model | Untrusted content was only what the manifest declared. Replies from a third-party MCP server, or from another agent, did not count. | A goal-hijack path through a third-party connector passed unflagged. | Third-party MCP replies and called agents always count as untrusted content. | Fixed |
-| IR-05 | High | Segregation of duties | The submitter wrote the owner's name in the manifest and could sign the decision as that owner. | Self-approval: the person who wants the agent live could accept its risk. | Owners come from `owners.yaml` on the main branch; decisions need code-owner approval. | Fixed in code; enforcement needs branch protection (see Open) |
+| IR-05 | High | Segregation of duties | The submitter wrote the owner's name in the manifest and could sign the decision as that owner. | Self-approval: the person who wants the agent live could accept its risk. | Owners come from `owners.yaml` on the main branch; decisions need code-owner approval. | Fixed in code; branch protection now requires code-owner review, with an admin bypass (see Open) |
 | IR-06 | High | Risk acceptance authority | An agent with no findings went live with no signature at all, and a high-risk agent needed only its business owner. | No evidence that anyone accepted the risk; no escalation for the riskiest agents. | Every live agent needs a signed decision; high-risk agents also need the CISO (`acceptance_authority` in `policy.yaml`). | Fixed |
 | IR-07 | High | Inventory completeness | The review trusted the manifests. An agent that was never submitted, or deployed after rejection, or granted extra access in a console, was invisible. | Completeness of the population is the first thing an auditor tests. | `status` reconciles the inventory with the identity provider's export: shadow agents, unapproved agents running, scope drift. | Fixed for identities and scopes; tool-level drift open |
 | IR-08 | Medium | Coverage | Changing restricted records (for example vendor bank details) was treated as an ordinary write. | The classic payment-fraud path: change the bank details, then pay. | `TOOL-03`: a change to restricted records needs a person to approve it. Change tools must say what they change (`writes_to`). | Fixed |
@@ -47,7 +47,7 @@ The reviewer worked from a frozen copy of the first version (commit `a8ed4aa`) a
 | ID | Severity | Finding | Fix | Status |
 |---|---|---|---|---|
 | F-01 | Critical | A pull request could change the review code, so the change weakened the gate that reviewed it (shown on a scratch pull request). | Same as IR-01: the gate runs the base branch's code, policy and owners. | Fixed |
-| F-02 | Critical | A decision file written by the submitter, naming the owner and dated in the future, was accepted. | Owners from `owners.yaml`; CODEOWNERS on `decisions/`; future-dated signatures refused. | Fixed in code; enforced once branch protection requires code-owner review |
+| F-02 | Critical | A decision file written by the submitter, naming the owner and dated in the future, was accepted. | Owners from `owners.yaml`; CODEOWNERS on `decisions/`; future-dated signatures refused. | Fixed in code; branch protection now requires code-owner review |
 | F-03 | Critical | A missing or mistyped risk field counted as safe (for example `kill_switch: "false"`, a string, read as true). | Required facts; strict types for every boolean, number, list and section; 9 intake tests in [eval/faults.md](../eval/faults.md). | Fixed |
 | F-04 | High | Calling any change a plain `write` removed every gate. | Change tools must say what they change (`writes_to`); `TOOL-03` for restricted records; the data catalogue, not the label, decides what is restricted; `IAM-06` compares the token with the declared tools; steered changes to confidential records are a `TOOL-02` condition. | Fixed; a false label the token does not reveal remains (see the blind test) |
 | F-05 | High | Privileged scopes passed unless they said `*` or `admin`: `RoleManagement.ReadWrite.Directory`, `roles/owner`, `PowerUserAccess`. | Privileged scope patterns in `policy.yaml`. | Fixed |
@@ -93,7 +93,7 @@ Two cautions, stated as an auditor would:
 
 | Item | Why it is open | What closes it |
 |---|---|---|
-| Branch protection is not enabled | It is a repository setting, and on a free plan it needs a public repository | Make the check required, require code-owner review, and block administrator bypass |
+| Branch protection is on, with an admin bypass | Since 9 Dec 2026, `main` needs the `review`, `test (3.10)` and `test (3.12)` checks and one code-owner approval. One account holds every role, and GitHub does not let anyone approve their own pull request, so the repository admin can still merge a pull request without meeting the rules; GitHub logs each bypass | A second person as code owner, then remove the bypass |
 | Segregation of duties is designed, not demonstrated | One account holds every role in this demo | Map each CODEOWNERS line to a different team |
 | The identity-provider export is fictional | No real directory is connected | A scheduled export from Entra ID, AWS IAM or Active Directory, with its parameters recorded |
 | Declared controls are not verified in the running system | The reconciliation covers identities and scopes only | Compare approval steps, MCP versions and logging with the gateway and platform configuration |
@@ -109,9 +109,9 @@ Two cautions, stated as an auditor would:
 Auditors do not pass tools. They test controls, operated by people, over a period. Seen that way:
 
 - **Design effectiveness: defensible after these fixes.** The policy, the approval authority, the checks and their evidence are written down, and every decision is traceable to a design version, a policy version and named signatories.
-- **Implementation: partly.** The workflows exist and run, but they are enforced only once branch protection makes them required.
+- **Implementation: partly.** The workflows run, and branch protection makes them required on `main`. The repository admin can still bypass them through a pull request until a second person holds the code-owner role.
 - **Operating effectiveness: not yet testable.** There is no period of real operation and no real population to sample. The twelve-month simulation stress-tests the design; it is not operating evidence.
-- **Controls over the tool itself (IT general controls): mostly designed.** Changes go through pull requests, tests and code owners, and the actions are pinned. Who can bypass branch protection, and whether the identity export is complete and accurate, would be tested next.
+- **Controls over the tool itself (IT general controls): mostly designed.** Changes go through pull requests, tests and code owners, and the actions are pinned. Who can bypass branch protection (today, the repository admin, through a logged pull request merge), and whether the identity export is complete and accurate, would be tested next.
 
 ## What went well
 
