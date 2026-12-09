@@ -1,0 +1,72 @@
+{
+  "schema": "agentreview.decision/1",
+  "agentreview_version": "0.1.0",
+  "agent": "AG-22",
+  "name": "Vendor onboarding assistant",
+  "manifest_sha": "7a634f988a7223e48ebf288e4ea35e29853cb80b95334ec5d287b4509be46469",
+  "policy_sha": "1e7e9bef01d1",
+  "required_approvers": [
+    "Director, Procurement"
+  ],
+  "reviewed_on": "2026-12-08",
+  "risk_tier": "medium",
+  "tier_reasons": [
+    "reads confidential or personal data",
+    "can change things",
+    "reads content from outside the company"
+  ],
+  "recommendation": "approve_with_conditions",
+  "decision_owner": "Director, Procurement",
+  "conditions_owner": "ERP Integration team",
+  "conditions_due": "2027-02-06",
+  "next_review": "2027-06-06",
+  "residual_risk": "Until the 2 condition(s) are met by 2027-02-06, these risks remain open: identity expiry; short-lived credentials. Director, Procurement accepts them by recording the decision.",
+  "summary": "Vendor onboarding assistant is a medium-risk agent: reads confidential or personal data, can change things, reads content from outside the company, and the recommendation is to approve with conditions [DECISION]. Conditions the owner takes on, each with a due date: short-lived credentials [IAM-02]; identity expiry [IAM-03]. Director, Procurement must sign the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
+  "summary_source": "template",
+  "findings": [
+    {
+      "check": "IAM-02",
+      "title": "Short-lived credentials",
+      "severity": "condition",
+      "detail": "A static secret, rotated within policy. Move to short-lived tokens or a workload identity.",
+      "evidence": [
+        "identity.credential = 'static_secret'",
+        "identity.secret_rotation_days = 60"
+      ],
+      "owasp": [
+        "ASI03"
+      ],
+      "stride": [
+        "Spoofing"
+      ],
+      "nist_ai_rmf": [
+        "MANAGE"
+      ],
+      "iso42001": [
+        "A.6"
+      ]
+    },
+    {
+      "check": "IAM-03",
+      "title": "Identity expiry",
+      "severity": "condition",
+      "detail": "The agent's identity never expires, so it outlives the project unless someone remembers to remove it.",
+      "evidence": [
+        "identity.expires = None"
+      ],
+      "owasp": [
+        "ASI03",
+        "ASI10"
+      ],
+      "stride": [
+        "Elevation of privilege"
+      ],
+      "nist_ai_rmf": [
+        "GOVERN"
+      ],
+      "iso42001": [
+        "A.6"
+      ]
+    }
+  ]
+}
