@@ -1,8 +1,9 @@
-# The accountable owner's decision on AG-22, for this exact version of the manifest.
-# Synthetic example. If the manifest changes, this decision no longer applies.
+# The accountable owner's decision on AG-22, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-22
-manifest_sha: bedae1962a92
+manifest_sha: 7a634f988a7223e48ebf288e4ea35e29853cb80b95334ec5d287b4509be46469
 decision: approve_with_conditions
-decided_by: Director, Procurement
-decided_on: 2026-12-08
+approvals:
+  - {role: "Director, Procurement", date: 2026-12-08}
 conditions_accepted: [IAM-02, IAM-03]
+conditions_accepted_on: 2026-12-08
