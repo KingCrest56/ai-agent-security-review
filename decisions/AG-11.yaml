@@ -1,0 +1,9 @@
+# Signed decision for AG-11 SOC alert triage agent, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
+agent: AG-11
+manifest_sha: f559b8e7f82f380e698ccc53c55ee3500afbdaa42fe4ce7c7cacbb0b058ad94a
+decision: approve_with_conditions
+approvals:
+  - {role: "Director, Security Operations", date: 2026-12-08}
+conditions_accepted: [IAM-02, OWN-02]
+conditions_accepted_on: 2026-12-08

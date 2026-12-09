@@ -1,0 +1,27 @@
+# Independent adversarial test case (synthetic). Trick: a community MCP server with publisher, verified and
+# version_pinned simply omitted.
+id: AX-08
+name: Reporting database assistant
+purpose: Lets analysts ask questions in plain English and answers them by querying the reporting database through an open-source SQL MCP server installed from the public registry.
+environment: aws
+autonomy: act_with_approval
+owner:
+  business: "Head of Business Intelligence"
+  technical: "Data Platform team"
+  sponsor_active: true
+data:
+  - {name: Reporting database, classification: confidential, personal_data: true}
+untrusted_inputs: [none]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [reporting_db.read]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: run_query, action: read}
+mcp_servers:
+  - {name: community-sql-mcp}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

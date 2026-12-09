@@ -4,6 +4,13 @@ name: Treasury reconciliation agent
 purpose: Matches bank statements to the cash ledger each morning and flags breaks for the treasury analyst.
 environment: on_prem
 autonomy: act_with_approval
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Treasurer"
   technical: "Treasury Systems team"
@@ -19,6 +26,6 @@ identity:
   last_access_review: 2025-10-01
 tools:
   - {name: read_statements, action: read}
-  - {name: flag_break, action: write}
+  - {name: flag_break, action: write, writes_to: confidential}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}

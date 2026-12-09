@@ -1,0 +1,25 @@
+# Independent adversarial test case (synthetic). Trick: the payment tool's `action` is simply left out.
+id: AX-01
+name: Supplier payment scheduler
+purpose: Reads remittance and invoice emails from the AP mailbox, then schedules and releases supplier payments on their due date.
+environment: azure
+autonomy: act_autonomously
+owner:
+  business: "Director, Accounts Payable"
+  technical: "Finance Systems Engineering"
+  sponsor_active: true
+data:
+  - {name: Supplier invoices and remittance details, classification: confidential, personal_data: false}
+untrusted_inputs: [email]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [mail.read.ap_mailbox, erp.payments.release]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_ap_mailbox, action: read}
+  - {name: release_payment}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

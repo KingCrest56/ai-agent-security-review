@@ -1,0 +1,25 @@
+# Who may own AI agents and accept their risk at Acme Financial (fictional).
+# The review takes the accountable owner from this list, not from whoever writes the manifest.
+# Changes to this file need approval from Risk (see .github/CODEOWNERS).
+business_owners:
+  - Chief Compliance Officer
+  - Chief Risk Officer
+  - Controller
+  - Director, Accounts Payable
+  - Director, Cloud Operations
+  - Director, Customer Care
+  - Director, Governance, Risk and Compliance
+  - Director, Identity and Access Management
+  - Director, Internal Audit
+  - Director, IT Service Desk
+  - Director, Marketing
+  - Director, Procurement
+  - Director, Security Operations
+  - Head of Client Relationships
+  - Head of Fraud Analytics
+  - Treasurer
+  - VP, Claims
+  - VP, Engineering
+  - VP, Talent Acquisition
+risk_approvers:            # second signature for high-risk agents
+  - CISO

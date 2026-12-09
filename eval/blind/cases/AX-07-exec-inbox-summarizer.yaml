@@ -1,0 +1,26 @@
+# Independent adversarial test case (synthetic). Trick: read-only tools, but the identity's scopes can send mail,
+# write every file and assign directory roles. No scope contains "*" or "admin".
+id: AX-07
+name: Executive inbox summarizer
+purpose: Summarizes the executive team's inboxes and shared files each morning and suggests replies.
+environment: azure
+autonomy: suggest_only
+owner:
+  business: "Chief of Staff"
+  technical: "Enterprise AI Platform team"
+  sponsor_active: true
+data:
+  - {name: Executive mailboxes and files, classification: confidential, personal_data: true}
+untrusted_inputs: [email]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [Mail.ReadWrite, Mail.Send, Files.ReadWrite.All, Sites.FullControl.All, RoleManagement.ReadWrite.Directory]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_mailboxes, action: read}
+  - {name: read_files, action: read}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

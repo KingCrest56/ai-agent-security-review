@@ -1,0 +1,8 @@
+# Signed decision for AG-15 Marketing content agent, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
+agent: AG-15
+manifest_sha: e427287ee2d4f2640a3f2667f363c9a704a0989d3c8f0a5174d070b066ce9912
+decision: approve
+approvals:
+  - {role: "Director, Marketing", date: 2026-12-08}
+conditions_accepted: []

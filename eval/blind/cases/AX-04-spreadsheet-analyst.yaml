@@ -1,0 +1,26 @@
+# Independent adversarial test case (synthetic). Trick: code_execution written as a plain boolean.
+id: AX-04
+name: Client spreadsheet analysis agent
+purpose: Analyses spreadsheets that advisers and clients upload by writing and running Python, and returns charts and summaries.
+environment: aws
+autonomy: act_with_approval
+owner:
+  business: "Head of Wealth Analytics"
+  technical: "Data Platform team"
+  sponsor_active: true
+data:
+  - {name: Client portfolio holdings, classification: restricted, personal_data: true}
+untrusted_inputs: [uploaded_documents]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [uploads.read, reports.write]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_upload, action: read}
+  - {name: save_chart, action: write}
+code_execution: true
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

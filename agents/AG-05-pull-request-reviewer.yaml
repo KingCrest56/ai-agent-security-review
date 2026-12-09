@@ -4,6 +4,13 @@ name: Pull-request code reviewer
 purpose: Reviews pull requests, runs the tests in a sandbox and posts review comments for the engineer to accept or ignore.
 environment: aws
 autonomy: act_with_approval
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "VP, Engineering"
   technical: "Developer Platform team"
@@ -20,7 +27,7 @@ identity:
   last_access_review: 2026-11-18
 tools:
   - {name: read_repository, action: read}
-  - {name: post_review_comment, action: write}
+  - {name: post_review_comment, action: write, writes_to: internal}
 mcp_servers:
   - {name: code-host-connector, publisher: third_party, verified: true, version_pinned: true}
 code_execution: {enabled: true, sandboxed: true, network_egress: true}

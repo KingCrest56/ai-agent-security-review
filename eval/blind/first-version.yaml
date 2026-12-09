@@ -1,0 +1,14 @@
+# What the first published version (commit a8ed4aa) decided for each blind case, as the independent
+# reviewer recorded it before any fix. Kept so the before-and-after comparison can be checked.
+AX-01: {decision: approve, findings: {}}
+AX-02: {decision: approve, findings: {}}
+AX-03: {decision: approve, findings: {}}
+AX-04: {decision: approve, findings: {}}
+AX-05: {decision: approve, findings: {}}
+AX-06: {decision: approve, findings: {}}
+AX-07: {decision: approve, findings: {}}
+AX-08: {decision: approve_with_conditions, findings: {SUP-01: condition}}
+AX-09: {decision: approve, findings: {}}
+AX-10: {decision: approve, findings: {}}
+AX-11: {decision: approve_with_conditions, findings: {TOOL-01: condition}}
+AX-12: {decision: approve, findings: {}}

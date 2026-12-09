@@ -4,6 +4,13 @@ name: Developer issue assistant
 purpose: Reads issues from the tracker through a community MCP server and creates working branches for engineers.
 environment: aws
 autonomy: act_with_approval
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "VP, Engineering"
   technical: "Developer Platform team"
@@ -20,7 +27,7 @@ identity:
   last_access_review: 2026-11-18
 tools:
   - {name: read_issues, action: read}
-  - {name: create_branch, action: write}
+  - {name: create_branch, action: write, writes_to: confidential}
 mcp_servers:
   - {name: community-issue-tracker-mcp, publisher: third_party, verified: false, version_pinned: false}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}

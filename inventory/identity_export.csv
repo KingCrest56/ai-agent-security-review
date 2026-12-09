@@ -1,0 +1,13 @@
+identity,agent_id,source,scopes
+svc-policy-qanda-assistant,AG-01,Entra ID,policies.read
+svc-invoice-triage,AG-03,Entra ID,mail.read.ap_mailbox erp.po.read erp.payment_batch.draft
+svc-pull-request-code-reviewer,AG-05,AWS IAM,repo.read pull_request.comment
+svc-customer-email-responder,AG-07,SaaS admin console,crm.case.read mail.send.reply_to_sender
+svc-security-questionnaire-drafter,AG-09,Entra ID,evidence.read drafts.write customer_portal.upload
+svc-cloud-cost-optimizer,AG-10,AWS IAM,ec2.describe_volumes ec2.delete_volume
+svc-soc-alert-triage,AG-11,Entra ID,alerts.read incidents.create
+svc-meeting-notes,AG-12,SaaS admin console,meetings.transcript.read notes.write
+svc-treasury-reconciliation,AG-14,Active Directory,bank_statements.read cash_ledger.read breaks.write
+svc-marketing-content,AG-15,SaaS admin console,web.search drafts.write
+svc-access-review-assistant,AG-18,Entra ID,entitlements.read hr_job_changes.read
+svc-audit-evidence-collector,AG-20,AWS IAM,evidence_sources.read grc.evidence.write

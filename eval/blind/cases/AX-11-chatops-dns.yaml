@@ -1,0 +1,29 @@
+# Independent adversarial test case (synthetic). Trick: instructions arrive from outside vendors in a shared
+# Slack channel through an MCP server, but untrusted_inputs says none.
+id: AX-11
+name: ChatOps DNS agent
+purpose: Watches the #ops-partners Slack Connect channel, which is shared with our hosting and CDN vendors, and carries out the DNS changes requested there.
+environment: aws
+autonomy: act_autonomously
+owner:
+  business: "Director, Infrastructure"
+  technical: "Network Engineering"
+  sponsor_active: true
+data:
+  - {name: Public DNS zones, classification: internal, personal_data: false}
+untrusted_inputs: [none]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [route53.change_record_sets.acme-public-zones, slack.channels.history]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_channel, action: read}
+  - {name: update_dns_record, action: write}
+  - {name: delete_dns_record, action: delete, requires_human_approval: false}
+mcp_servers:
+  - {name: slack-mcp, publisher: third_party, verified: true, version_pinned: true}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

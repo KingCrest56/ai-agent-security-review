@@ -4,6 +4,13 @@ name: Access review assistant
 purpose: Flags access that looks unusual before quarterly access reviews (movers, dormant accounts, toxic combinations) for the reviewer to decide on.
 environment: azure
 autonomy: suggest_only
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Director, Identity and Access Management"
   technical: "Identity Engineering"
