@@ -28,6 +28,13 @@ On a pull request, the review is posted as a comment, and the check fails until 
 
 The answer key was written by hand from each manifest before the checks were run. The planted flaws include an over-broad token, an agent with no owner, a payment tool with no approval step, instructions hidden in a retrieved document reaching an unapproved send, an unverified MCP server, and unsandboxed code execution.
 
+## See it on a pull request
+
+- **[Demo #1: a vendor payments copilot is rejected](https://github.com/KingCrest56/ai-agent-security-review/pull/1).** It reads supplier email, changes vendor bank details and releases payments on its own. The review comment lists four blocking findings, and the check fails.
+- **[Demo #2: a vendor onboarding assistant waits for its owner, then passes](https://github.com/KingCrest56/ai-agent-security-review/pull/2).** The first commit is approved with conditions, and the check fails while it waits for the owner's decision. The second commit adds the Director, Procurement's decision for that exact design, and the check passes.
+
+Both stay open as live examples.
+
 ## How a review becomes a decision
 
 ```mermaid
