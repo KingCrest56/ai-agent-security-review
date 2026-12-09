@@ -7,7 +7,8 @@ from conftest import ROOT
 
 def test_review_writes_a_record_per_agent_and_an_index(tmp_path):
     assert main(["review", "--out", str(tmp_path)]) == 0
-    assert len(list(tmp_path.glob("AG-*.md"))) == 20 and (tmp_path / "README.md").exists()
+    written = {p.stem for p in tmp_path.glob("AG-*.md")}
+    assert {f"AG-{n:02d}" for n in range(1, 21)} <= written and (tmp_path / "README.md").exists()
     record = json.loads((tmp_path / "AG-04.json").read_text())
     assert record["recommendation"] == "reject" and {f["check"] for f in record["findings"]} == {
         "TOOL-01", "TOOL-02", "LOG-01"}
