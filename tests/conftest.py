@@ -11,6 +11,11 @@ ROOT = Path(__file__).resolve().parent.parent
 AS_OF = dt.date(2026, 12, 8)
 
 
+# The 20 agents in the published inventory. Demo pull requests add more; tests about the published
+# inventory's numbers use this population so they hold on those branches too.
+BASELINE = {f"AG-{i:02d}" for i in range(1, 21)}
+
+
 @pytest.fixture
 def policy():
     return pol.load()
