@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-20",
   "name": "Audit evidence collector",
-  "manifest_sha": "280cfb00761c",
+  "manifest_sha": "49c740c4e961",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, Internal Audit"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

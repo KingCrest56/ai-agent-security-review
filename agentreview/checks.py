@@ -13,7 +13,7 @@ import datetime as dt
 from dataclasses import dataclass
 from typing import Callable
 
-from .manifest import HIGH_IMPACT_ACTIONS, WRITE_ACTIONS, Manifest, parse_date
+from .manifest import CHANGE_ACTIONS, HIGH_IMPACT_ACTIONS, WRITE_ACTIONS, Manifest, parse_date
 from .policy import Policy
 
 BLOCK, CONDITION = "block", "condition"
@@ -69,10 +69,14 @@ def _writes(m: Manifest) -> list[int]:
 
 def own_sponsor(m, p, today):
     owner = m.raw.get("owner") or {}
-    if not owner.get("business") or owner.get("sponsor_active") is False:
+    if not owner.get("business") or owner.get("sponsor_active") is not True:
         return [Hit(BLOCK, "No active, accountable business owner: nobody can accept the agent's risk or switch it off "
                            "for the business. An ownerless agent is an orphaned account that can act.",
                     (_cite(m, "owner.business"), _cite(m, "owner.sponsor_active")))]
+    if owner["business"] not in p.business_owners:
+        return [Hit(BLOCK, f"'{owner['business']}' is not on the list of people who may own AI agents and accept "
+                           "their risk (owners.yaml). The submitter cannot name their own approver.",
+                    (_cite(m, "owner.business"),))]
     if not owner.get("technical"):
         return [Hit(CONDITION, "No technical owner is named to carry out conditions and fixes.",
                     (_cite(m, "owner.technical"),))]
@@ -159,6 +163,29 @@ def tool_approval(m, p, today):
     return hits
 
 
+def tool_restricted_changes(m, p, today):
+    hits = []
+    for i, t in enumerate(m.tools):
+        if t.get("action") in CHANGE_ACTIONS and t.get("writes_to") == "restricted" and not t.get("requires_human_approval"):
+            hits.append(Hit(BLOCK, f"Tool '{t.get('name')}' changes restricted records with no person approving each "
+                                   "change.", _tool_cite(m, i, "action", "writes_to", "requires_human_approval")))
+    return hits
+
+
+def model_pinned_evaluated(m, p, today):
+    ev = (_cite(m, "model.name"), _cite(m, "model.version_pinned"), _cite(m, "model.last_evaluated"))
+    gaps = []
+    if not m.get("model.version_pinned"):
+        gaps.append("the model version is not pinned, so the provider can change its behaviour without a review")
+    last = parse_date(m.get("model.last_evaluated"))
+    if last is None:
+        gaps.append("there is no record of the model being evaluated for this use")
+    elif (today - last).days > p.max_days_since_model_evaluation:
+        gaps.append(f"the model was last evaluated {(today - last).days} days ago; policy requires every "
+                    f"{p.max_days_since_model_evaluation}")
+    return [Hit(CONDITION, "; ".join(gaps).capitalize() + ".", ev)] if gaps else []
+
+
 def tool_goal_hijack(m, p, today):
     if not m.untrusted_inputs:
         return []
@@ -166,7 +193,7 @@ def tool_goal_hijack(m, p, today):
                   if t.get("action") in HIGH_IMPACT_ACTIONS and not t.get("requires_human_approval")]
     if open_tools:
         names = ", ".join(m.tools[i].get("name") for i in open_tools)
-        ev = (_cite(m, "untrusted_inputs"),) + sum((_tool_cite(m, i, "action") for i in open_tools), ())
+        ev = (f"untrusted sources = {m.untrusted_inputs!r}",) + sum((_tool_cite(m, i, "action") for i in open_tools), ())
         return [Hit(BLOCK, f"Content from outside the company ({', '.join(m.untrusted_inputs)}) can steer the agent "
                            f"straight into an unapproved high-impact action ({names}). Hidden instructions in one "
                            "email or document would be enough.", ev)]
@@ -174,7 +201,7 @@ def tool_goal_hijack(m, p, today):
     if gated and not m.get("controls.input_isolation"):
         return [Hit(CONDITION, "Untrusted content reaches an agent with high-impact tools. Approvals are in place, "
                                "but the content is not kept apart from the agent's instructions.",
-                    (_cite(m, "untrusted_inputs"), _cite(m, "controls.input_isolation")))]
+                    (f"untrusted sources = {m.untrusted_inputs!r}", _cite(m, "controls.input_isolation")))]
     return []
 
 
@@ -293,6 +320,9 @@ CHECKS: tuple[Check, ...] = (
           "An agent identity of its own, or a person confirming each delegated action.", iam_delegated),
     Check("TOOL-01", "Human approval for high-impact actions", ("ASI02",), ("Tampering",), ("MANAGE",), ("A.9",),
           "A person approves each payment, deletion, outside send or access change.", tool_approval),
+    Check("TOOL-03", "Approval for changes to restricted records", ("ASI02",), ("Tampering",), ("MANAGE",), ("A.7",),
+          "A person approves each change the agent makes to restricted records, such as bank details.",
+          tool_restricted_changes),
     Check("TOOL-02", "No path from untrusted content to unapproved action", ("ASI01", "ASI02"),
           ("Tampering", "Spoofing"), ("MAP", "MANAGE"), ("A.6",),
           "Untrusted content treated as data, never instructions, and kept away from unapproved high-impact tools.",
@@ -311,6 +341,9 @@ CHECKS: tuple[Check, ...] = (
           "Decisions about individuals made by a person; the agent suggests only.", human_decisions),
     Check("HUM-02", "AI disclosure", ("ASI09",), ("Spoofing",), ("GOVERN",), ("A.8",),
           "Customers told they are dealing with an AI agent.", human_disclosure),
+    Check("MOD-01", "Model identified, pinned and evaluated", (), ("Tampering",), ("MEASURE", "GOVERN"),
+          ("A.6",), "The model behind the agent named, pinned to a version, and evaluated for this use at least "
+          "yearly: the minimum for a model inventory.", model_pinned_evaluated),
     Check("LOG-01", "Tool-call logging", ("ASI10",), ("Repudiation",), ("MEASURE",), ("A.6",),
           "Every tool call logged with its inputs, outcome and any approval.", logging_calls),
     Check("LOG-02", "Log retention", ("ASI10",), ("Repudiation",), ("MEASURE",), ("A.6",),

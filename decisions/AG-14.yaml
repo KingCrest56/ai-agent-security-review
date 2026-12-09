@@ -1,0 +1,9 @@
+# Signed decision for AG-14 Treasury reconciliation agent, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
+agent: AG-14
+manifest_sha: 917a6b7b6b79
+decision: approve_with_conditions
+approvals:
+  - {role: "Treasurer", date: 2026-12-08}
+conditions_accepted: [IAM-03, IAM-04]
+conditions_accepted_on: 2026-12-08

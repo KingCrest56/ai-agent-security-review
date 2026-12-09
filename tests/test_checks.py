@@ -55,9 +55,56 @@ def test_goal_hijack_needs_both_untrusted_input_and_an_unapproved_high_impact_to
     def both(r):
         r["autonomy"] = "act_with_approval"
         r["untrusted_inputs"] = ["web"]
-        r["tools"].append({"name": "delete", "action": "delete"})
+        r["tools"].append({"name": "delete", "action": "delete", "writes_to": "internal"})
     assert "TOOL-02" in ids(variant("AG-01", both), policy, "block")
     assert "TOOL-02" not in ids(variant("AG-01", lambda r: r.update(untrusted_inputs=["web"])), policy)
+
+
+@pytest.mark.parametrize("change, check, severity", [
+    (lambda r: (r.update(autonomy="act_with_approval"),
+                r["tools"].append({"name": "set_bank", "action": "write", "writes_to": "restricted"})), "TOOL-03", "block"),
+    (lambda r: r["model"].update(version_pinned=False), "MOD-01", "condition"),
+    (lambda r: r["model"].update(last_evaluated="2025-06-01"), "MOD-01", "condition"),
+    (lambda r: r["owner"].update(business="Team Lead, Payments"), "OWN-01", "block"),
+])
+def test_new_checks_from_the_independent_review(variant, policy, change, check, severity):
+    assert check in ids(variant("AG-01", change), policy, severity)
+
+
+def test_untrusted_content_includes_third_party_mcp_replies_and_other_agents(variant, policy):
+    def mcp_and_send(r):
+        r["autonomy"] = "act_with_approval"
+        r["mcp_servers"] = [{"name": "feed", "publisher": "third_party", "verified": True, "version_pinned": True}]
+        r["tools"].append({"name": "send", "action": "external_send", "allowlist": ["x"]})
+    m = variant("AG-01", mcp_and_send)
+    assert m.raw["untrusted_inputs"] == ["none"]
+    assert "TOOL-02" in ids(m, policy, "block")
+    calls = variant("AG-01", lambda r: r.update(agents_called=[{"name": "x", "authenticated": True}]))
+    assert "other_agents" in calls.untrusted_inputs
+
+
+@pytest.mark.parametrize("field", ["affects_individuals", "customer_facing", "untrusted_inputs", "model"])
+def test_leaving_out_a_risk_fact_is_an_error_not_a_pass(agents, field):
+    raw = dict(agents["AG-01"].raw)
+    raw.pop(field)
+    assert mf.validate(raw)
+
+
+def test_a_change_tool_must_say_what_it_changes(agents):
+    raw = dict(agents["AG-01"].raw)
+    raw["autonomy"] = "act_with_approval"
+    raw["tools"] = [{"name": "x", "action": "write"}]
+    assert any("writes_to" in p for p in mf.validate(raw))
+
+
+def test_routine_attestations_do_not_change_the_design_version(agents):
+    import copy
+    raw = copy.deepcopy(agents["AG-01"].raw)
+    raw["identity"]["last_access_review"] = "2027-01-15"
+    raw["model"]["last_evaluated"] = "2027-01-15"
+    assert mf.design_sha(raw) == agents["AG-01"].sha
+    raw["identity"]["scopes"] = ["policies.read", "policies.write"]
+    assert mf.design_sha(raw) != agents["AG-01"].sha
 
 
 def test_missing_controls_count_as_absent(variant, policy):

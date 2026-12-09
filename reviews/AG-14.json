@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-14",
   "name": "Treasury reconciliation agent",
-  "manifest_sha": "9da652d7e2f0",
+  "manifest_sha": "917a6b7b6b79",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Treasurer"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

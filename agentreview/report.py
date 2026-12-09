@@ -36,7 +36,8 @@ def decision_record(r: Review, organization: str) -> str:
         f"| Risk tier | {r.tier.capitalize()}: {', '.join(r.tier_reasons)} |",
         f"| Decision owner (accepts the risk) | {r.decision_owner} |",
         f"| Conditions owner (makes the fixes) | {r.conditions_owner} |",
-        f"| Reviewed | {r.reviewed_on}, manifest version `{m.sha}` |",
+        f"| Reviewed | {r.reviewed_on}, design version `{m.sha}`, policy version `{r.policy_sha}` |",
+        f"| Must sign before go-live | {', '.join(r.required_approvers) if r.recommendation != REJECT else 'n/a: fix and resubmit'} |",
         f"| Conditions due | {r.conditions_due or 'n/a'} |",
         f"| Next review | {r.next_review or 'after the blocking findings are fixed'} |",
         "",
@@ -79,12 +80,13 @@ def decision_record(r: Review, organization: str) -> str:
             "",
         ]
     lines += ["## Residual risk", "", r.residual_risk, ""]
-    if r.recommendation == CONDITIONS:
+    if r.recommendation != REJECT:
         lines += ["## Decision", "",
-                  f"{r.decision_owner} records the decision in `decisions/{m.id}.yaml`:", "", "```yaml",
-                  f"agent: {m.id}", f"manifest_sha: {m.sha}", f"decision: {CONDITIONS}",
-                  f"decided_by: {r.decision_owner}", "decided_on: YYYY-MM-DD",
-                  "conditions_accepted: [" + ", ".join(sorted({f.id for f in r.conditions})) + "]", "```", ""]
+                  f"No agent goes live on a recommendation alone. {' and '.join(r.required_approvers)} sign(s) in "
+                  f"`decisions/{m.id}.yaml`:", "", "```yaml",
+                  f"agent: {m.id}", f"manifest_sha: {m.sha}", f"decision: {r.recommendation}", "approvals:"]
+        lines += [f"  - {{role: \"{a}\", date: YYYY-MM-DD}}" for a in r.required_approvers]
+        lines += ["conditions_accepted: [" + ", ".join(sorted({f.id for f in r.conditions})) + "]", "```", ""]
     for note in r.notes:
         lines += [f"> {note}", ""]
     lines.append(f"_agentreview {__version__}. Every finding cites the manifest fields it relied on._")
@@ -139,6 +141,7 @@ def record_json(r: Review) -> str:
     return json.dumps({
         "schema": "agentreview.decision/1", "agentreview_version": __version__,
         "agent": r.manifest.id, "name": r.manifest.name, "manifest_sha": r.manifest.sha,
+        "policy_sha": r.policy_sha, "required_approvers": list(r.required_approvers),
         "reviewed_on": r.reviewed_on.isoformat(), "risk_tier": r.tier, "tier_reasons": list(r.tier_reasons),
         "recommendation": r.recommendation, "decision_owner": r.decision_owner,
         "conditions_owner": r.conditions_owner,

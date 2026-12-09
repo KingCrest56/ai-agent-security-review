@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-01",
   "name": "Policy Q&A assistant",
-  "manifest_sha": "af7c6c6922ca",
+  "manifest_sha": "d26498c2cdfd",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Chief Compliance Officer"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "low",
   "tier_reasons": [

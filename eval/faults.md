@@ -1,6 +1,6 @@
 ### Planted flaws: each one injected into every agent that should be approved
 
-**Caught 52 of 52** (target: all). Caught means rejected, for the right reason.
+**Caught 72 of 72** (target: all). Caught means the right check fired and the agent was rejected (or, for the two model faults, held to conditions).
 
 | Planted flaw | Expected check | Caught |
 |---|---|---|
@@ -17,4 +17,9 @@
 | Restricted personal data plus a send tool with no allowlist | DATA-01 | 4/4 |
 | The agent's identity has already expired | IAM-03 | 4/4 |
 | Acts on its own, changes records, no kill switch | OWN-02 | 4/4 |
+| Changes restricted records (bank details) with no approval | TOOL-03 | 4/4 |
+| A third-party MCP server's replies can reach an unapproved outside send | TOOL-02 | 4/4 |
+| The submitter names an owner who is not on the authorized list | OWN-01 | 4/4 |
+| The model version is not pinned | MOD-01 | 4/4 |
+| The model has not been evaluated for 18 months | MOD-01 | 4/4 |
 

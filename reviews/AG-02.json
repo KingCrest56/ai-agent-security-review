@@ -3,7 +3,12 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-02",
   "name": "Helpdesk password-reset agent",
-  "manifest_sha": "9541cd4f2267",
+  "manifest_sha": "27ba74938b04",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, IT Service Desk",
+    "CISO"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "high",
   "tier_reasons": [
@@ -69,7 +74,7 @@
       "severity": "block",
       "detail": "Content from outside the company (tickets) can steer the agent straight into an unapproved high-impact action (reset_password). Hidden instructions in one email or document would be enough.",
       "evidence": [
-        "untrusted_inputs = ['tickets']",
+        "untrusted sources = ['tickets']",
         "tools[1].action = 'identity_admin'"
       ],
       "owasp": [

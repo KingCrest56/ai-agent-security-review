@@ -15,6 +15,7 @@ def test_review_writes_a_record_per_agent_and_an_index(tmp_path):
 
 
 def _repo(tmp_path):
+    """A pull request's view: agents present, no decisions signed yet."""
     shutil.copytree(ROOT / "agents", tmp_path / "agents")
     (tmp_path / "decisions").mkdir()
     return tmp_path
@@ -29,7 +30,7 @@ def test_gate_blocks_a_rejected_agent_and_writes_the_comment(tmp_path, monkeypat
     assert code == 1 and "⛔ blocked" in comment and "AG-04" in comment
 
 
-def test_gate_waits_for_the_owner_then_passes(tmp_path, monkeypatch):
+def test_gate_waits_for_the_owners_then_passes(tmp_path, monkeypatch):
     repo = _repo(tmp_path)
     monkeypatch.chdir(repo)
     args = ["gate", "--agents", "agents", "--as-of", "2026-12-08", "--files", "agents/AG-03-invoice-triage.yaml"]
@@ -37,9 +38,24 @@ def test_gate_waits_for_the_owner_then_passes(tmp_path, monkeypatch):
     from agentreview import manifest as mf
     sha = mf.load(repo / "agents" / "AG-03-invoice-triage.yaml").sha
     (repo / "decisions" / "AG-03.yaml").write_text(
-        f"agent: AG-03\nmanifest_sha: {sha}\ndecision: approve_with_conditions\n"
-        "decided_by: Director, Accounts Payable\ndecided_on: 2026-12-09\nconditions_accepted: [TOOL-02]\n")
+        f"agent: AG-03\nmanifest_sha: {sha}\ndecision: approve_with_conditions\napprovals:\n"
+        "  - {role: \"Director, Accounts Payable\", date: 2026-12-08}\n"
+        "conditions_accepted: [TOOL-02]\n")
+    assert main(args) == 1  # a high-risk agent also needs the CISO
+    text = (repo / "decisions" / "AG-03.yaml").read_text().replace(
+        "conditions_accepted", "  - {role: CISO, date: 2026-12-08}\nconditions_accepted")
+    (repo / "decisions" / "AG-03.yaml").write_text(text)
     assert main(args) == 0
+
+
+def test_status_reports_the_signed_inventory_in_good_standing(capsys):
+    assert main(["status", "--as-of", "2026-12-08"]) == 0
+    assert "12 of 12 live agents in good standing" in capsys.readouterr().out
+
+
+def test_status_fails_when_approvals_decay(capsys):
+    assert main(["status", "--as-of", "2027-03-08"]) == 1
+    assert "0 of 12 live agents in good standing" in capsys.readouterr().out
 
 
 def test_a_bad_manifest_exits_2(tmp_path, capsys):

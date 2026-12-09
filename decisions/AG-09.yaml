@@ -1,8 +1,9 @@
-# The accountable owner's decision on AG-09, for this exact version of the manifest.
-# Synthetic example. If the manifest changes, this decision no longer applies.
+# Signed decision for AG-09 Security questionnaire drafter, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-09
-manifest_sha: be014e6f5288
+manifest_sha: dfb24d0a44c4
 decision: approve_with_conditions
-decided_by: Director, Governance, Risk and Compliance
-decided_on: 2026-12-08
+approvals:
+  - {role: "Director, Governance, Risk and Compliance", date: 2026-12-08}
 conditions_accepted: [SUP-01]
+conditions_accepted_on: 2026-12-08

@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-19",
   "name": "Operations knowledge-base agent",
-  "manifest_sha": "b7222fc4aa79",
+  "manifest_sha": "4d0420780f77",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "VP, Operations (vacant)"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "low",
   "tier_reasons": [

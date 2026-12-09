@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-10",
   "name": "Cloud cost optimizer",
-  "manifest_sha": "cba43850d4ee",
+  "manifest_sha": "7bb8bdbd42a7",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, Cloud Operations"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

@@ -3,7 +3,12 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-17",
   "name": "Claims intake agent",
-  "manifest_sha": "e1d1d13bfbc7",
+  "manifest_sha": "1cac92330c00",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "VP, Claims",
+    "CISO"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "high",
   "tier_reasons": [

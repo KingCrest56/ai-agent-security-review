@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-11",
   "name": "SOC alert triage agent",
-  "manifest_sha": "1d89093a5643",
+  "manifest_sha": "f559b8e7f82f",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, Security Operations"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

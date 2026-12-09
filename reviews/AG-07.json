@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-07",
   "name": "Customer email responder",
-  "manifest_sha": "0b25f4a421b7",
+  "manifest_sha": "f171e3c7a7e0",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, Customer Care"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

@@ -4,8 +4,14 @@ name: Claims intake agent
 purpose: Collects claim details and documents from policyholders in chat and emails the case to the assigned adjuster after a claims handler approves it.
 environment: aws
 autonomy: act_with_approval
+affects_individuals: false
 customer_facing: true
 discloses_ai: true
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "VP, Claims"
   technical: "Claims Systems team"

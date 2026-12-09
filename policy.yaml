@@ -15,3 +15,10 @@ review_every_days:                  # when an approved agent comes back for revi
   high: 90
   medium: 180
   low: 365
+max_days_since_model_evaluation: 365  # the model behind each agent is re-evaluated at least yearly
+identity_expiry_warning_days: 30     # the status report warns this long before an identity expires
+
+acceptance_authority:               # who must sign before an agent goes live, by risk tier
+  high: [business_owner, CISO]
+  medium: [business_owner]
+  low: [business_owner]

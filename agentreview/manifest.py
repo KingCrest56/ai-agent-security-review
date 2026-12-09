@@ -7,8 +7,10 @@ check (see the README's limitations).
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import hashlib
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,6 +27,12 @@ ACTIONS = ("read", "write", "delete", "payment", "external_send", "identity_admi
 PUBLISHERS = ("internal", "third_party")
 
 WRITE_ACTIONS = {"write", "delete", "payment", "external_send", "identity_admin"}
+CHANGE_ACTIONS = {"write", "delete"}  # these must say which classification of data they change
+
+# Routine attestations that are updated without changing the design. They are excluded from the
+# design hash, so a quarterly access review or a model re-evaluation does not need a new sign-off;
+# any other change to the manifest does.
+ATTESTATION_FIELDS = (("identity", "last_access_review"), ("model", "last_evaluated"))
 HIGH_IMPACT_ACTIONS = {"delete", "payment", "external_send", "identity_admin"}
 
 
@@ -53,7 +61,17 @@ class Manifest:
 
     @property
     def untrusted_inputs(self) -> list[str]:
-        return [i for i in (self.raw.get("untrusted_inputs") or []) if i != "none"]
+        """Declared untrusted sources, plus the ones implied by the design.
+
+        Content returned by a third-party MCP server, or by another agent, is outside content too,
+        whether or not the manifest lists it.
+        """
+        found = [i for i in (self.raw.get("untrusted_inputs") or []) if i != "none"]
+        if any(s.get("publisher") == "third_party" for s in self.raw.get("mcp_servers") or []):
+            found.append("third_party_mcp_responses")
+        if self.raw.get("agents_called"):
+            found.append("other_agents")
+        return list(dict.fromkeys(found))
 
     def get(self, path: str, default=None):
         """Read a dotted path such as 'identity.scopes'."""
@@ -71,12 +89,22 @@ def _date(value) -> dt.date | None:
     return value if isinstance(value, dt.date) else dt.date.fromisoformat(str(value))
 
 
+def design_sha(raw: dict) -> str:
+    """Hash of the design: every field except routine attestations, in a canonical form."""
+    design = copy.deepcopy(raw)
+    for section, key in ATTESTATION_FIELDS:
+        if isinstance(design.get(section), dict):
+            design[section].pop(key, None)
+    canonical = json.dumps(design, sort_keys=True, default=str, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()[:12]
+
+
 # Known fields. An unknown field is an error, so a misspelt key cannot hide a risk:
 # every check treats a missing control as absent (fail closed).
 FIELDS = {
     "": {"id", "name", "purpose", "environment", "autonomy", "owner", "data", "untrusted_inputs", "identity",
          "tools", "mcp_servers", "agents_called", "code_execution", "memory", "controls", "logging",
-         "affects_individuals", "customer_facing", "discloses_ai"},
+         "affects_individuals", "customer_facing", "discloses_ai", "model"},
     "owner": {"business", "technical", "sponsor_active"},
     "identity": {"type", "credential", "secret_rotation_days", "scopes", "standing_admin", "expires",
                  "last_access_review"},
@@ -84,8 +112,9 @@ FIELDS = {
     "logging": {"tool_calls", "prompts", "retention_days"},
     "memory": {"persistent", "writes_from_untrusted", "validated"},
     "code_execution": {"enabled", "sandboxed", "network_egress"},
+    "model": {"provider", "name", "version_pinned", "last_evaluated"},
     "data[]": {"name", "classification", "personal_data"},
-    "tools[]": {"name", "action", "requires_human_approval", "allowlist"},
+    "tools[]": {"name", "action", "requires_human_approval", "allowlist", "writes_to"},
     "mcp_servers[]": {"name", "publisher", "verified", "version_pinned"},
     "agents_called[]": {"name", "authenticated"},
 }
@@ -93,7 +122,7 @@ FIELDS = {
 
 def _unknown_fields(raw: dict) -> list[str]:
     problems = [f"unknown field '{k}'" for k in raw if k not in FIELDS[""]]
-    for section in ("owner", "identity", "controls", "logging", "memory", "code_execution"):
+    for section in ("owner", "identity", "controls", "logging", "memory", "code_execution", "model"):
         value = raw.get(section)
         if isinstance(value, dict):
             problems += [f"unknown field '{section}.{k}'" for k in value if k not in FIELDS[section]]
@@ -122,8 +151,24 @@ def validate(raw: dict) -> list[str]:
         if value is not None and value not in allowed:
             problems.append(f"{path} '{value}' must be one of: {', '.join(allowed)}")
 
-    for p in ("id", "name", "purpose", "environment", "autonomy", "identity.type", "identity.credential"):
+    for p in ("id", "name", "purpose", "environment", "autonomy", "identity.type", "identity.credential",
+              "model.provider", "model.name"):
         need(p)
+    # Facts that would let a risky agent pass if left out must be stated explicitly.
+    for key in ("affects_individuals", "customer_facing"):
+        if not isinstance(raw.get(key), bool):
+            problems.append(f"{key} must be stated as true or false")
+    if raw.get("customer_facing") is True and not isinstance(raw.get("discloses_ai"), bool):
+        problems.append("discloses_ai must be stated as true or false for a customer-facing agent")
+    for key in ("untrusted_inputs", "data", "tools"):
+        if not raw.get(key):
+            problems.append(f"{key} must list at least one entry (use [none] for no untrusted inputs)")
+    if not (raw.get("identity") or {}).get("scopes"):
+        problems.append("identity.scopes must list the agent's access")
+    if not isinstance((raw.get("identity") or {}).get("standing_admin"), bool):
+        problems.append("identity.standing_admin must be stated as true or false")
+    if not isinstance((raw.get("model") or {}).get("version_pinned"), bool):
+        problems.append("model.version_pinned must be stated as true or false")
     if "owner" not in raw or not isinstance(raw.get("owner"), dict):
         problems.append("owner is required (business, technical, sponsor_active)")
     one_of("environment", raw.get("environment"), ENVIRONMENTS)
@@ -131,17 +176,21 @@ def validate(raw: dict) -> list[str]:
     ident = raw.get("identity") or {}
     one_of("identity.type", ident.get("type"), IDENTITY_TYPES)
     one_of("identity.credential", ident.get("credential"), CREDENTIALS)
-    for key in ("expires", "last_access_review"):
+    for section, key in (("identity", "expires"), ("identity", "last_access_review"), ("model", "last_evaluated")):
         try:
-            _date(ident.get(key))
-        except ValueError:
-            problems.append(f"identity.{key} must be a date in YYYY-MM-DD form")
+            _date((raw.get(section) or {}).get(key))
+        except (ValueError, TypeError):
+            problems.append(f"{section}.{key} must be a date in YYYY-MM-DD form")
     for i, d in enumerate(raw.get("data") or []):
         one_of(f"data[{i}].classification", d.get("classification"), CLASSIFICATIONS)
     for value in raw.get("untrusted_inputs") or []:
         one_of("untrusted_inputs", value, (*UNTRUSTED_INPUTS, "none"))
     for i, t in enumerate(raw.get("tools") or []):
         one_of(f"tools[{i}].action", t.get("action"), ACTIONS)
+        if t.get("action") in CHANGE_ACTIONS:
+            if t.get("writes_to") is None:
+                problems.append(f"tools[{i}] ({t.get('name')}) changes data: writes_to must name its classification")
+            one_of(f"tools[{i}].writes_to", t.get("writes_to"), CLASSIFICATIONS)
         if t.get("action") in WRITE_ACTIONS and raw.get("autonomy") == "suggest_only":
             problems.append(f"tools[{i}] ({t.get('name')}) can {t.get('action')}, but autonomy is suggest_only: "
                             "the manifest contradicts itself")
@@ -158,7 +207,7 @@ def load(path: str | Path) -> Manifest:
     problems = validate(raw)
     if problems:
         raise ManifestError(f"{path} cannot be reviewed as written:\n  - " + "\n  - ".join(problems))
-    return Manifest(path=str(path), raw=raw, sha=hashlib.sha256(text.encode()).hexdigest()[:12])
+    return Manifest(path=str(path), raw=raw, sha=design_sha(raw))
 
 
 def load_dir(path: str | Path) -> list[Manifest]:

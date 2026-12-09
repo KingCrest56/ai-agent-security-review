@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-12",
   "name": "Meeting notes agent",
-  "manifest_sha": "b9c95df828aa",
+  "manifest_sha": "c121a489a666",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Head of Client Relationships"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

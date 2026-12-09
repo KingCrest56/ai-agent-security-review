@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-18",
   "name": "Access review assistant",
-  "manifest_sha": "a372e9e43cac",
+  "manifest_sha": "a8ef92f0fc35",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, Identity and Access Management"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

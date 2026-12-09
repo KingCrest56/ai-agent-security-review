@@ -4,6 +4,13 @@ name: Month-end close orchestrator
 purpose: Coordinates the reconciliation and journal-entry agents during month-end close and prepares the close checklist.
 environment: azure
 autonomy: act_with_approval
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Controller"
   technical: "Finance Systems Engineering"
@@ -20,7 +27,7 @@ identity:
   last_access_review: 2026-11-15
 tools:
   - {name: read_balances, action: read}
-  - {name: update_close_checklist, action: write}
+  - {name: update_close_checklist, action: write, writes_to: confidential}
 agents_called:
   - {name: reconciliation-agent, authenticated: true}
   - {name: journal-entry-agent, authenticated: false}

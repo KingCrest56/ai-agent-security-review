@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-09",
   "name": "Security questionnaire drafter",
-  "manifest_sha": "be014e6f5288",
+  "manifest_sha": "dfb24d0a44c4",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, Governance, Risk and Compliance"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

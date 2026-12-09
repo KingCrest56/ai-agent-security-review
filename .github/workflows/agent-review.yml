@@ -1,9 +1,11 @@
 name: Agent review
 
 # Every pull request that adds or changes an AI agent gets a security design review as a comment.
-# The check fails while any changed agent is rejected, or is approved with conditions that its
-# accountable owner has not yet accepted in decisions/<agent id>.yaml. Make this a required
-# status check in branch protection to stop such a change from merging.
+# The check fails while any changed agent is rejected or lacks the signatures its risk tier needs.
+#
+# The review runs with the code, policy and owner list from the base branch, never the pull
+# request's own copy: a change cannot weaken the control that reviews it. Make this a required
+# status check, with code-owner review (.github/CODEOWNERS), in branch protection.
 
 on:
   pull_request:
@@ -19,26 +21,37 @@ jobs:
     env:
       BASE_REF: ${{ github.base_ref }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the trusted review code (base branch)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.base_ref }}
+          path: trusted
+
+      - name: Check out the proposed agents and decisions (pull request)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: pr
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
-      - run: pip install -e .
+      - name: Install the trusted review code
+        run: pip install -e ./trusted
 
       - name: Review the changed agents
         id: review
+        working-directory: pr
         run: |
           set +e
-          agentreview gate --base "origin/$BASE_REF" --comment comment.md
+          agentreview gate --base "origin/$BASE_REF" --agents agents --decisions decisions \
+            --policy ../trusted/policy.yaml --comment ../comment.md
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: Post the review on the pull request
         if: ${{ hashFiles('comment.md') != '' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const body = require('fs').readFileSync('comment.md', 'utf8');
@@ -55,5 +68,5 @@ jobs:
       - name: Fail while any changed agent may not go live
         if: ${{ steps.review.outputs.code != '0' }}
         run: |
-          echo "::error::A changed agent is rejected, or waiting for its accountable owner's decision. See the review comment."
+          echo "::error::A changed agent is rejected, or is missing the signatures its risk tier needs. See the review comment."
           exit 1

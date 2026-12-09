@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-05",
   "name": "Pull-request code reviewer",
-  "manifest_sha": "b88d1bb7b3c7",
+  "manifest_sha": "7fd742261d68",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "VP, Engineering"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

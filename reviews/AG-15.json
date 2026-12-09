@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-15",
   "name": "Marketing content agent",
-  "manifest_sha": "8a194bd63e5e",
+  "manifest_sha": "e427287ee2d4",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Director, Marketing"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [

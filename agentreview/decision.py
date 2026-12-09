@@ -1,8 +1,8 @@
-"""From findings to a decision record a named owner signs.
+"""From findings to a decision record the accountable people sign.
 
-The tool recommends; a person decides. A recommendation of "approve with conditions" only
-becomes a go-live decision when the business owner records it in decisions/<agent id>.yaml
-against this exact version of the manifest.
+The tool recommends; people decide. No agent goes live on a recommendation alone: its business
+owner (and, for a high-risk agent, the CISO) records the decision in decisions/<agent id>.yaml
+against this exact version of the design. A rejection cannot be signed off.
 """
 
 from __future__ import annotations
@@ -58,6 +58,8 @@ class Review:
     conditions_due: dt.date | None
     next_review: dt.date | None
     residual_risk: str
+    policy_sha: str = ""
+    required_approvers: tuple[str, ...] = ()
     summary: str = ""
     summary_source: str = "template"
     notes: tuple[str, ...] = field(default=())
@@ -99,55 +101,84 @@ def decide(m: Manifest, findings: list[Finding], policy: Policy, today: dt.date)
         rec, due = APPROVE, None
         nxt = today + dt.timedelta(days=policy.review_every_days[tier])
         residual = f"No open findings. {owner} remains accountable for the agent's use."
-    return Review(m, tuple(findings), tier, tuple(reasons), rec, today, due, nxt, residual)
+    owner_role = (m.raw.get("owner") or {}).get("business") or "business owner"
+    approvers = tuple(owner_role if a == "business_owner" else a for a in policy.acceptance_authority[tier])
+    return Review(m, tuple(findings), tier, tuple(reasons), rec, today, due, nxt, residual,
+                  policy_sha=policy.sha, required_approvers=approvers)
 
 
 # --- Recorded decisions --------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Approval:
+    role: str
+    on: dt.date
+
 
 @dataclass(frozen=True)
 class RecordedDecision:
     agent: str
     manifest_sha: str
     decision: str
-    decided_by: str
-    decided_on: dt.date
+    approvals: tuple[Approval, ...]
     conditions_accepted: tuple[str, ...]
+    # The date the conditions were first accepted. Re-signing does not restart the clock.
+    conditions_accepted_on: dt.date | None = None
+
+    @property
+    def decided_on(self) -> dt.date:
+        return max(a.on for a in self.approvals)
+
+
+def _d(value) -> dt.date:
+    return value if isinstance(value, dt.date) else dt.date.fromisoformat(str(value))
 
 
 def load_decision(path: str | Path) -> RecordedDecision:
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    on = raw.get("decided_on")
+    approvals = [Approval(str(a["role"]), _d(a["date"])) for a in raw.get("approvals") or []]
+    if not approvals and raw.get("decided_by"):  # the single-signature form
+        approvals = [Approval(str(raw["decided_by"]), _d(raw["decided_on"]))]
     return RecordedDecision(
         agent=str(raw.get("agent", "")), manifest_sha=str(raw.get("manifest_sha", "")),
-        decision=str(raw.get("decision", "")), decided_by=str(raw.get("decided_by", "")),
-        decided_on=on if isinstance(on, dt.date) else dt.date.fromisoformat(str(on)),
+        decision=str(raw.get("decision", "")), approvals=tuple(approvals),
         conditions_accepted=tuple(raw.get("conditions_accepted") or ()),
+        conditions_accepted_on=_d(raw["conditions_accepted_on"]) if raw.get("conditions_accepted_on") else None,
     )
 
 
-def gate(review: Review, recorded: RecordedDecision | None) -> tuple[bool, str]:
+def gate(review: Review, recorded: RecordedDecision | None, today: dt.date | None = None) -> tuple[bool, str]:
     """May this version of the agent go live? Returns (allowed, why)."""
-    m = review.manifest
+    m, today = review.manifest, today or review.reviewed_on
     if review.recommendation == REJECT:
         return False, f"{len(review.blocking)} blocking finding(s). Fix them and resubmit; a rejection cannot be signed off."
-    if review.recommendation == APPROVE:
-        return True, "No findings."
+    who = " and ".join(review.required_approvers)
     if recorded is None:
-        return False, (f"Approve with conditions needs a decision from {review.decision_owner}: add "
-                       f"decisions/{m.id}.yaml for manifest version {m.sha}.")
+        return False, (f"{LABEL[review.recommendation]} needs a signed decision from {who}: add "
+                       f"decisions/{m.id}.yaml for design version {m.sha}.")
     problems = []
     if recorded.agent != m.id:
         problems.append(f"the decision is for {recorded.agent}, not {m.id}")
     if recorded.manifest_sha != m.sha:
-        problems.append(f"the decision was made on manifest version {recorded.manifest_sha}, but this is {m.sha}; "
+        problems.append(f"it was signed for design version {recorded.manifest_sha}, but this is {m.sha}: "
                         "the design changed after sign-off")
-    if recorded.decision != CONDITIONS:
-        problems.append(f"the recorded decision is '{recorded.decision}', not '{CONDITIONS}'")
-    if recorded.decided_by != review.decision_owner:
-        problems.append(f"decided by '{recorded.decided_by}', but the accountable owner is '{review.decision_owner}'")
+    # A decision that accepted conditions still covers the agent once those conditions are closed:
+    # fixing a problem must never invalidate an approval. New conditions are caught below.
+    if recorded.decision not in (APPROVE, CONDITIONS):
+        problems.append(f"'{recorded.decision}' is not a decision that lets an agent go live")
+    elif review.recommendation == CONDITIONS and recorded.decision == APPROVE and not review.conditions:
+        problems.append("it records 'approve', but the review now has conditions")
+    signed = {a.role for a in recorded.approvals}
+    missing_signers = [r for r in review.required_approvers if r not in signed]
+    if missing_signers:
+        problems.append(f"missing signature(s): {', '.join(missing_signers)}")
+    future = [a.role for a in recorded.approvals if a.on > today]
+    if future:
+        problems.append(f"dated in the future: {', '.join(future)}")
     missing = sorted({f.id for f in review.conditions} - set(recorded.conditions_accepted))
     if missing:
         problems.append(f"conditions not accepted: {', '.join(missing)}")
     if problems:
         return False, "The recorded decision does not cover this review: " + "; ".join(problems) + "."
-    return True, f"{recorded.decided_by} accepted {len(recorded.conditions_accepted)} condition(s) on {recorded.decided_on}."
+    extra = f", accepting {len(review.conditions)} condition(s)" if review.conditions else ""
+    return True, f"Signed by {', '.join(sorted(signed))} on {recorded.decided_on}{extra}."

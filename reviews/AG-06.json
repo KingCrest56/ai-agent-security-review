@@ -3,7 +3,12 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-06",
   "name": "Transaction analysis agent",
-  "manifest_sha": "ce827ebba011",
+  "manifest_sha": "745b970259fe",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Head of Fraud Analytics",
+    "CISO"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "high",
   "tier_reasons": [

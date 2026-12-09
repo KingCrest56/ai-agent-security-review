@@ -6,4 +6,5 @@ agentreview review --as-of 2026-12-08 --out reviews > /dev/null
 agentreview checks > CHECKS.md
 agentreview eval > eval/scorecard.md
 agentreview faults > eval/faults.md
-echo "Regenerated reviews/, CHECKS.md and eval/ scorecards"
+agentreview simulate --out docs/simulation.md > /dev/null
+echo "Regenerated reviews/, CHECKS.md, eval/ scorecards and docs/simulation.md"

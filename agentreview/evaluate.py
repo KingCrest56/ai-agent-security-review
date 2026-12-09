@@ -162,7 +162,7 @@ FAULTS = (
      lambda r, d: r.setdefault("agents_called", []).append({"name": "helper-agent", "authenticated": False})),
     ("no_tool_logging", "Tool calls not logged on an agent that changes records", "LOG-01",
      lambda r, d: (r["logging"].__setitem__("tool_calls", False),
-                   _add_tool(r, {"name": "update_record", "action": "write"}))),
+                   _add_tool(r, {"name": "update_record", "action": "write", "writes_to": "confidential"}))),
     ("never_rotated_secret", "A static secret with no rotation", "IAM-02",
      lambda r, d: (r["identity"].__setitem__("credential", "static_secret"),
                    r["identity"].pop("secret_rotation_days", None))),
@@ -176,8 +176,24 @@ FAULTS = (
      lambda r, d: r["identity"].__setitem__("expires", (d - dt.timedelta(days=30)).isoformat())),
     ("autonomous_without_kill_switch", "Acts on its own, changes records, no kill switch", "OWN-02",
      lambda r, d: (r.__setitem__("autonomy", "act_autonomously"), r["controls"].__setitem__("kill_switch", False),
-                   r.setdefault("tools", []).append({"name": "update_record", "action": "write"}))),
+                   r.setdefault("tools", []).append({"name": "update_record", "action": "write",
+                                                     "writes_to": "confidential"}))),
+    ("restricted_change_without_approval", "Changes restricted records (bank details) with no approval", "TOOL-03",
+     lambda r, d: _add_tool(r, {"name": "update_bank_details", "action": "write", "writes_to": "restricted"})),
+    ("untrusted_via_mcp", "A third-party MCP server's replies can reach an unapproved outside send", "TOOL-02",
+     lambda r, d: (r.setdefault("mcp_servers", []).append(
+         {"name": "partner-feed", "publisher": "third_party", "verified": True, "version_pinned": True}),
+                   _add_tool(r, {"name": "send_update", "action": "external_send", "allowlist": ["partners"]}))),
+    ("owner_not_authorized", "The submitter names an owner who is not on the authorized list", "OWN-01",
+     lambda r, d: r["owner"].__setitem__("business", "Engineering Manager, Payments")),
+    ("unpinned_model", "The model version is not pinned", "MOD-01",
+     lambda r, d: r["model"].__setitem__("version_pinned", False)),
+    ("stale_model_evaluation", "The model has not been evaluated for 18 months", "MOD-01",
+     lambda r, d: r["model"].__setitem__("last_evaluated", (d - dt.timedelta(days=548)).isoformat())),
 )
+
+# Faults whose correct outcome is a condition rather than a rejection.
+CONDITION_FAULTS = {"unpinned_model", "stale_model_evaluation"}
 
 
 @dataclass
@@ -204,7 +220,10 @@ def inject_faults(manifests: list[Manifest], policy: Policy, today: dt.date = AS
                 raise AssertionError(f"fault {name} made {m.id} invalid: {problems}")
             mutated = Manifest(path=f"{m.path}#{name}", raw=raw, sha=f"{m.sha}+{name}")
             r = review(mutated, policy, today)
-            caught = r.recommendation == REJECT and finding_map(r).get(check_id) == checks.BLOCK
+            if name in CONDITION_FAULTS:
+                caught = r.recommendation != APPROVE and check_id in finding_map(r)
+            else:
+                caught = r.recommendation == REJECT and finding_map(r).get(check_id) == checks.BLOCK
             results.append(FaultResult(name, desc, check_id, m.id, r.recommendation, caught))
     return results
 
@@ -212,7 +231,8 @@ def inject_faults(manifests: list[Manifest], policy: Policy, today: dt.date = AS
 def fault_scorecard(results: list[FaultResult]) -> str:
     caught = sum(r.caught for r in results)
     lines = ["### Planted flaws: each one injected into every agent that should be approved", "",
-             f"**Caught {caught} of {len(results)}** (target: all). Caught means rejected, for the right reason.", "",
+             f"**Caught {caught} of {len(results)}** (target: all). Caught means the right check fired and the agent "
+             "was rejected (or, for the two model faults, held to conditions).", "",
              "| Planted flaw | Expected check | Caught |", "|---|---|---|"]
     for name, desc, check_id, _ in FAULTS:
         rs = [r for r in results if r.fault == name]

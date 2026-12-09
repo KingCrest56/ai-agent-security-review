@@ -4,6 +4,13 @@ name: Cloud cost optimizer
 purpose: Finds unattached storage volumes and proposes deleting them; a cloud engineer approves each deletion.
 environment: aws
 autonomy: act_with_approval
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Director, Cloud Operations"
   technical: "Cloud Platform team"
@@ -20,6 +27,6 @@ identity:
   last_access_review: 2026-11-20
 tools:
   - {name: list_unattached_volumes, action: read}
-  - {name: delete_volume, action: delete, requires_human_approval: true}
+  - {name: delete_volume, action: delete, requires_human_approval: true, writes_to: internal}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}

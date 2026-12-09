@@ -90,9 +90,9 @@ def cmd_gate(args) -> int:
         if agent_id not in by_id:
             continue  # the agent was removed; nothing to review
         r = ev.review(by_id[agent_id], policy, args.as_of, _drafter(args.summarizer))
-        decision_path = Path("decisions") / f"{agent_id}.yaml"
+        decision_path = Path(args.decisions) / f"{agent_id}.yaml"
         recorded = load_decision(decision_path) if decision_path.exists() else None
-        ok, why = gate_decision(r, recorded)
+        ok, why = gate_decision(r, recorded, args.as_of)
         results.append((r, ok, why))
     if not results:
         print("No agent manifests changed.")
@@ -102,6 +102,28 @@ def cmd_gate(args) -> int:
         Path(args.comment).write_text(comment, encoding="utf-8")
     print(comment)
     return 0 if all(ok for _, ok, _ in results) else 1
+
+
+def cmd_status(args) -> int:
+    from . import status as st
+    export = st.read_export(args.export) if args.export and Path(args.export).exists() else None
+    rep = st.build(mf.load_dir(args.agents), st.load_decisions(args.decisions), export, pol.load(args.policy),
+                   args.as_of)
+    text = st.markdown(rep)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0 if rep.clean else 1
+
+
+def cmd_simulate(args) -> int:
+    from . import simulate as sim
+    text = sim.run(Path(args.timeline), mf.load_dir(args.agents), Path(args.decisions), Path(args.export),
+                   pol.load(args.policy))
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -115,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--as-of", type=_date, default=default_as_of, help="Review date, YYYY-MM-DD")
 
     r = sub.add_parser("review", help="Review agents and write decision records")
-    common(r, ev.AS_OF)
+    common(r, dt.date.today())
     r.add_argument("paths", nargs="*", help="Specific manifests (default: every file in --agents)")
     r.add_argument("--out", default=str(ROOT / "reviews"))
     r.add_argument("--summarizer", choices=["template", "claude"], default="template")
@@ -128,9 +150,24 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("gate", help="Pull-request check for changed agents")
     common(g, dt.date.today())
     g.add_argument("--base", default="origin/main", help="Compare against this git ref")
+    g.add_argument("--decisions", default="decisions", help="Folder of signed decisions")
     g.add_argument("--files", nargs="*", help="Changed files (default: from git diff)")
     g.add_argument("--comment", help="Write the pull-request comment here")
     g.add_argument("--summarizer", choices=["template", "claude"], default="template")
+
+    s = sub.add_parser("status", help="Is every live agent still approved? Lifecycle and inventory report")
+    common(s, dt.date.today())
+    s.add_argument("--decisions", default=str(ROOT / "decisions"))
+    s.add_argument("--export", default=str(ROOT / "inventory" / "identity_export.csv"),
+                   help="Identity provider export of identities tagged as AI agents")
+    s.add_argument("--out", help="Also write the report here")
+
+    sm = sub.add_parser("simulate", help="Run the inventory through a fictional timeline, month by month")
+    common(sm, ev.AS_OF)
+    sm.add_argument("--timeline", default=str(ROOT / "simulation" / "timeline.yaml"))
+    sm.add_argument("--decisions", default=str(ROOT / "decisions"))
+    sm.add_argument("--export", default=str(ROOT / "inventory" / "identity_export.csv"))
+    sm.add_argument("--out")
 
     sub.add_parser("checks", help="Print the check catalogue")
 
@@ -144,6 +181,10 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_faults(args)
         if args.command == "gate":
             return cmd_gate(args)
+        if args.command == "status":
+            return cmd_status(args)
+        if args.command == "simulate":
+            return cmd_simulate(args)
         print(report.checks_catalog())
         return 0
     except mf.ManifestError as exc:

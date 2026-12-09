@@ -3,7 +3,12 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-04",
   "name": "Payment release agent",
-  "manifest_sha": "089fc44000f1",
+  "manifest_sha": "78249ab4d5b6",
+  "policy_sha": "002d513ad287",
+  "required_approvers": [
+    "Treasurer",
+    "CISO"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "high",
   "tier_reasons": [
@@ -48,7 +53,7 @@
       "severity": "block",
       "detail": "Content from outside the company (email) can steer the agent straight into an unapproved high-impact action (release_payment). Hidden instructions in one email or document would be enough.",
       "evidence": [
-        "untrusted_inputs = ['email']",
+        "untrusted sources = ['email']",
         "tools[1].action = 'payment'"
       ],
       "owasp": [
