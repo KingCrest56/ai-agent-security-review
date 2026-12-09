@@ -104,7 +104,7 @@ def md_safe(text) -> str:
 
 
 def pr_comment(results: list[tuple[Review, bool, str]], removals: list[tuple[str, str, bool, str]] = (),
-               notices: list[str] = (), blocked: bool | None = None) -> str:
+               notices: list[str] = (), blocked: bool | None = None, proposals: dict | None = None) -> str:
     """One comment per pull request, covering every changed agent."""
     allowed_all = all(ok for _, ok, _ in results) and all(ok for *_, ok, _ in removals)
     if blocked is not None:
@@ -129,8 +129,25 @@ def pr_comment(results: list[tuple[Review, bool, str]], removals: list[tuple[str
         for f in sorted(r.findings, key=lambda f: (f.severity != "block", f.id)):
             lines.append(f"- **{f.id} {f.check.title}** ({SEV[f.severity].lower()}, "
                          f"{', '.join(f.check.owasp) or 'no OWASP item'}): {md_safe(f.detail)}")
-    lines += ["", "_Rules decide the outcome; the decision owner signs it. Full records: `agentreview review`._"]
+        lines += _proposal_lines((proposals or {}).get(r.manifest.id))
+    lines += ["", "_Rules decide the outcome and draft the fixes; people apply them and the decision owner signs. "
+                  "Full records: `agentreview review`._"]
     return "\n".join(lines) + "\n"
+
+
+def _proposal_lines(entry) -> list[str]:
+    if not entry:
+        return []
+    from .remediate import KIND_LABEL
+    proposal, placed, leftover = entry
+    lines = ["", "**Proposed fixes.** Nothing changes unless you apply them."
+             + (" Ready-to-apply changes have a **Commit suggestion** button on the *Files changed* tab." if placed else "")]
+    for fx in proposal.fixes:
+        lines.append(f"- {fx.finding} · {KIND_LABEL[fx.kind]}: {md_safe(fx.title)}")
+    if proposal.evidence_needed:
+        lines.append("- Then link the proof under `evidence:` for: " + ", ".join(f"`{c}`" for c in proposal.evidence_needed))
+    lines += ["", *leftover] if leftover else []
+    return lines
 
 
 def index(reviews: list[Review]) -> str:

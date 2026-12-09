@@ -4,7 +4,7 @@
   "agent": "AG-07",
   "name": "Customer email responder",
   "manifest_sha": "f171e3c7a7e0362074b9e960c3938fc23b44799e01e9f195c0ca57130370a72f",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Customer Care"
   ],

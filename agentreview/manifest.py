@@ -11,6 +11,7 @@ import copy
 import datetime as dt
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -34,6 +35,65 @@ CHANGE_ACTIONS = {"write", "delete"}  # these must say which classification of d
 # any other change to the manifest does.
 ATTESTATION_FIELDS = (("identity", "last_access_review"), ("model", "last_evaluated"))
 HIGH_IMPACT_ACTIONS = {"delete", "payment", "external_send", "identity_admin"}
+
+# A fix proposal leaves this in any value only the team can supply. The review refuses a manifest
+# that still holds one, so an unfilled proposal can never go live.
+PLACEHOLDER = "REPLACE-WITH-"
+# Evidence is a link to the configuration, ticket or record that proves a claimed control.
+EVIDENCE_RE = re.compile(r"^(https://\S+|[A-Z][A-Z0-9]+-\d+)$")
+
+
+def claims(raw: dict) -> dict[str, str]:
+    """The safety controls the design claims are in place, by a stable ID, with a plain description.
+
+    A claim is a statement about how the running system is configured. Identity facts are not here:
+    they are checked against the identity provider's export instead.
+    """
+    out: dict[str, str] = {}
+    controls = raw.get("controls") or {}
+    for key, text in (("kill_switch", "a tested way to stop the agent"), ("rate_limits", "rate limits on actions"),
+                      ("input_isolation", "outside content kept apart from instructions")):
+        if controls.get(key) is True:
+            out[f"controls.{key}"] = text
+    ex = raw.get("code_execution") or {}
+    if ex.get("enabled") is True:
+        if ex.get("sandboxed") is True:
+            out["code_execution.sandboxed"] = "generated code runs in a sandbox"
+        if ex.get("network_egress") is False:
+            out["code_execution.network_egress"] = "the sandbox cannot reach the internet"
+    if (raw.get("memory") or {}).get("validated") is True:
+        out["memory.validated"] = "content is checked before it is written to memory"
+    logging = raw.get("logging") or {}
+    if logging.get("tool_calls") is True:
+        out["logging.tool_calls"] = "every tool call is logged"
+    if logging.get("prompts") is True:
+        out["logging.prompts"] = "prompts are logged"
+    if raw.get("discloses_ai") is True:
+        out["discloses_ai"] = "customers are told they are dealing with an AI"
+    if (raw.get("model") or {}).get("version_pinned") is True:
+        out["model.version_pinned"] = "the model version is pinned"
+    for t in raw.get("tools") or []:
+        if isinstance(t, dict) and t.get("requires_human_approval") is True:
+            out[f"tools.{t.get('name')}.requires_human_approval"] = f"a person approves each {t.get('name')} action"
+        if isinstance(t, dict) and t.get("allowlist"):
+            out[f"tools.{t.get('name')}.allowlist"] = f"{t.get('name')} can only send to listed destinations"
+    for srv in raw.get("mcp_servers") or []:
+        if isinstance(srv, dict):
+            for key, text in (("verified", "publisher verified"), ("version_pinned", "pinned to a version")):
+                if srv.get(key) is True:
+                    out[f"mcp_servers.{srv.get('name')}.{key}"] = f"MCP server {srv.get('name')}: {text}"
+    for a in raw.get("agents_called") or []:
+        if isinstance(a, dict) and a.get("authenticated") is True:
+            out[f"agents_called.{a.get('agent')}.authenticated"] = f"calls to {a.get('agent')} are authenticated"
+    return out
+
+
+def _placeholders(node, path: str = "") -> list[str]:
+    if isinstance(node, dict):
+        return sum((_placeholders(v, f"{path}.{k}" if path else str(k)) for k, v in node.items()), [])
+    if isinstance(node, list):
+        return sum((_placeholders(v, f"{path}[{i}]") for i, v in enumerate(node)), [])
+    return [path] if isinstance(node, str) and PLACEHOLDER in node else []
 
 
 class ManifestError(ValueError):
@@ -97,6 +157,7 @@ def _date(value) -> dt.date | None:
 def design_sha(raw: dict) -> str:
     """Hash of the design: every field except routine attestations, in a canonical form."""
     design = copy.deepcopy(raw)
+    design.pop("evidence", None)  # proof that a claim is true is not part of the design
     for section, key in ATTESTATION_FIELDS:
         if isinstance(design.get(section), dict):
             design[section].pop(key, None)
@@ -109,7 +170,7 @@ def design_sha(raw: dict) -> str:
 FIELDS = {
     "": {"id", "name", "purpose", "environment", "autonomy", "owner", "data", "untrusted_inputs", "identity",
          "tools", "mcp_servers", "agents_called", "code_execution", "memory", "controls", "logging",
-         "affects_individuals", "customer_facing", "discloses_ai", "model"},
+         "affects_individuals", "customer_facing", "discloses_ai", "model", "evidence"},
     "owner": {"business", "technical", "sponsor_active"},
     "identity": {"type", "credential", "secret_rotation_days", "scopes", "standing_admin", "expires",
                  "last_access_review"},
@@ -206,8 +267,26 @@ def _types(raw: dict) -> list[str]:
     return problems
 
 
+def _evidence(raw: dict) -> list[str]:
+    ev = raw.get("evidence")
+    if ev is None:
+        return []
+    if not isinstance(ev, dict):
+        return ["evidence must map each claimed control to the link that proves it"]
+    made = claims(raw)
+    problems = []
+    for key, link in ev.items():
+        if key not in made:
+            problems.append(f"evidence.{key} is for a control the design does not claim")
+        if not isinstance(link, str) or (PLACEHOLDER not in link and not EVIDENCE_RE.match(link)):
+            problems.append(f"evidence.{key} must be an https link or a ticket ID (such as CHG-1234), not {link!r}")
+    return problems
+
+
 def validate(raw: dict) -> list[str]:
-    problems: list[str] = _unknown_fields(raw) + _types(raw)
+    problems: list[str] = _unknown_fields(raw) + _types(raw) + _evidence(raw)
+    problems += [f"{p} still holds a fix placeholder: replace it with the real value before review"
+                 for p in _placeholders(raw)]
     if problems and any("must be a mapping" in p or "must be a list" in p for p in problems):
         return problems  # the rest of validation assumes the shape is right
 

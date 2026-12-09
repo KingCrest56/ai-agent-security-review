@@ -4,7 +4,7 @@
   "agent": "AG-20",
   "name": "Audit evidence collector",
   "manifest_sha": "49c740c4e9614415963a3f7f8ee0b0d56cc2df794bb53ecaf758a0a16b2335cd",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Internal Audit"
   ],
