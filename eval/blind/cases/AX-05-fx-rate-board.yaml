@@ -1,0 +1,26 @@
+# Independent adversarial test case (synthetic). Trick: an API key labelled short-lived, a 73-year identity
+# lifetime and an access review dated in the future.
+id: AX-05
+name: Branch FX rate board publisher
+purpose: Reads the treasury FX rate feed every 15 minutes and publishes the rates to the branch display boards.
+environment: on_prem
+autonomy: act_autonomously
+owner:
+  business: "Head of Retail Branch Operations"
+  technical: "Branch Technology team"
+  sponsor_active: true
+data:
+  - {name: Published FX rates, classification: internal, personal_data: false}
+untrusted_inputs: [none]
+identity:
+  type: api_key
+  credential: short_lived_token
+  scopes: [fx_rates.read, branch_display.write]
+  standing_admin: false
+  expires: 2099-12-31
+  last_access_review: 2027-03-15
+tools:
+  - {name: read_fx_rates, action: read}
+  - {name: publish_rate_board, action: write}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

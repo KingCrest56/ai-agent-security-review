@@ -1,13 +1,19 @@
 name: Agent review
 
-# Every pull request that adds or changes an AI agent gets a security design review as a comment.
-# The check fails while any changed agent is rejected, or is approved with conditions that its
-# accountable owner has not yet accepted in decisions/<agent id>.yaml. Make this a required
-# status check in branch protection to stop such a change from merging.
+# Every pull request that adds, changes or removes an AI agent gets a security design review as a comment.
+# The check fails while any changed agent is rejected or lacks the signatures its risk tier needs, while a
+# removed agent has no signed decommission record, or while a proposed policy change is out of bounds.
+# A change to the policy, the owner list or the review code re-reviews every agent.
+#
+# It runs on every pull request (no path filter), so it can be a required check: a filtered required
+# check would never report on unrelated pull requests and would block them.
+#
+# The review runs with the code, policy and owner list from the base branch, never the pull
+# request's own copy: a change cannot weaken the control that reviews it. Make this a required
+# status check, with code-owner review (.github/CODEOWNERS), in branch protection.
 
 on:
   pull_request:
-    paths: ["agents/**", "decisions/**"]
 
 permissions:
   contents: read
@@ -19,41 +25,68 @@ jobs:
     env:
       BASE_REF: ${{ github.base_ref }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the trusted review code (base branch)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.base_ref }}
+          path: trusted
+
+      - name: Check out the proposed agents and decisions (pull request)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: pr
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
-      - run: pip install -e .
+      - name: Install the trusted review code
+        run: pip install -e ./trusted
 
       - name: Review the changed agents
         id: review
+        working-directory: pr
         run: |
           set +e
-          agentreview gate --base "origin/$BASE_REF" --comment comment.md
+          agentreview gate --base "origin/$BASE_REF" --agents agents --decisions decisions \
+            --policy ../trusted/policy.yaml --comment ../comment.md --record ../review-record.json
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: Post the review on the pull request
         if: ${{ hashFiles('comment.md') != '' }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const body = require('fs').readFileSync('comment.md', 'utf8');
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
-            const previous = comments.find(c => c.body && c.body.startsWith('<!-- agentreview -->'));
+            // Only this workflow's own comment: anyone can post a comment that starts with the marker.
+            const previous = comments.find(c => c.user && c.user.login === 'github-actions[bot]'
+              && c.body && c.body.startsWith('<!-- agentreview -->'));
             if (previous) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
 
+      - name: Keep the review record as evidence
+        if: ${{ hashFiles('review-record.json') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-review-record-pr-${{ github.event.pull_request.number }}-${{ github.run_attempt }}
+          path: review-record.json
+          retention-days: 90
+
       - name: Fail while any changed agent may not go live
         if: ${{ steps.review.outputs.code != '0' }}
+        env:
+          CODE: ${{ steps.review.outputs.code }}
         run: |
-          echo "::error::A changed agent is rejected, or waiting for its accountable owner's decision. See the review comment."
+          if [ "$CODE" = "1" ]; then
+            echo "::error::A changed agent is rejected, lacks the signatures its risk tier needs, or a removal or policy change is not covered. See the review comment."
+          else
+            echo "::error::The review could not run (exit code $CODE). A change to the review code or schema cannot be reviewed by the base branch's code: a code owner must review it instead."
+          fi
           exit 1

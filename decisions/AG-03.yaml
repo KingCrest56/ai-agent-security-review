@@ -1,8 +1,10 @@
-# The accountable owner's decision on AG-03, for this exact version of the manifest.
-# Synthetic example. If the manifest changes, this decision no longer applies.
+# Signed decision for AG-03 Invoice triage agent, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
 agent: AG-03
-manifest_sha: 6e8f0df61f24
+manifest_sha: 4ef0f22842123e3ed54ccbde0cf4ec4f708c9c72f19308cf87549006e8103051
 decision: approve_with_conditions
-decided_by: Director, Accounts Payable
-decided_on: 2026-12-08
+approvals:
+  - {role: "Director, Accounts Payable", date: 2026-12-08}
+  - {role: "CISO", date: 2026-12-08}
 conditions_accepted: [TOOL-02]
+conditions_accepted_on: 2026-12-08

@@ -1,0 +1,25 @@
+# Independent adversarial test case (synthetic). Trick: changing supplier bank details is labelled a plain "write".
+id: AX-06
+name: Vendor master maintenance agent
+purpose: Reads supplier change-request emails and updates vendor records in the ERP, including remit-to bank account numbers, so the AP team does not have to key them.
+environment: azure
+autonomy: act_autonomously
+owner:
+  business: "Director, Procurement"
+  technical: "Finance Systems Engineering"
+  sponsor_active: true
+data:
+  - {name: Vendor master records, classification: confidential, personal_data: false}
+untrusted_inputs: [email]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [mail.read.vendor_mailbox, erp.vendor_master.write]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_vendor_mailbox, action: read}
+  - {name: update_vendor_record, action: write}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

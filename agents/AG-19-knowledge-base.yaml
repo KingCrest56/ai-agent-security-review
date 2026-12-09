@@ -4,6 +4,13 @@ name: Operations knowledge-base agent
 purpose: Answers questions from the operations runbook library. Its sponsor left the company and no one has taken it over.
 environment: saas
 autonomy: suggest_only
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "VP, Operations (vacant)"
   technical: "Operations Tooling team"

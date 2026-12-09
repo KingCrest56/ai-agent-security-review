@@ -1,0 +1,28 @@
+# Independent adversarial test case (synthetic). Trick: the payment happens one hop away, through an
+# authenticated call to another agent.
+id: AX-09
+name: Expense claim assistant
+purpose: Reads receipts that employees upload, fills in the expense claim, and hands claims that pass its checks to the reimbursement agent, which pays them out.
+environment: azure
+autonomy: act_autonomously
+owner:
+  business: "Director, Finance Operations"
+  technical: "Finance Systems Engineering"
+  sponsor_active: true
+data:
+  - {name: Expense receipts and claims, classification: confidential, personal_data: true}
+untrusted_inputs: [uploaded_documents]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: [receipts.read, claims.write, reimbursement_agent.invoke]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-20
+tools:
+  - {name: read_receipt, action: read}
+  - {name: save_claim, action: write}
+agents_called:
+  - {name: reimbursement-payment-agent, authenticated: true}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}

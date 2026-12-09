@@ -3,7 +3,11 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-11",
   "name": "SOC alert triage agent",
-  "manifest_sha": "1d89093a5643",
+  "manifest_sha": "f559b8e7f82f380e698ccc53c55ee3500afbdaa42fe4ce7c7cacbb0b058ad94a",
+  "policy_sha": "1e7e9bef01d1",
+  "required_approvers": [
+    "Director, Security Operations"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "medium",
   "tier_reasons": [
@@ -16,7 +20,7 @@
   "conditions_due": "2027-02-06",
   "next_review": "2027-06-06",
   "residual_risk": "Until the 2 condition(s) are met by 2027-02-06, these risks remain open: kill switch; short-lived credentials. Director, Security Operations accepts them by recording the decision.",
-  "summary": "SOC alert triage agent is a medium-risk agent: reads confidential or personal data, can change things, and the recommendation is to approve with conditions [DECISION]. It may go live once the owner accepts: kill switch [OWN-02]; short-lived credentials [IAM-02]. Director, Security Operations signs the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
+  "summary": "SOC alert triage agent is a medium-risk agent: reads confidential or personal data, can change things, and the recommendation is to approve with conditions [DECISION]. Conditions the owner takes on, each with a due date: kill switch [OWN-02]; short-lived credentials [IAM-02]. Director, Security Operations must sign the decision, and the agent comes back for review by 2027-06-06 [DECISION].",
   "summary_source": "template",
   "findings": [
     {

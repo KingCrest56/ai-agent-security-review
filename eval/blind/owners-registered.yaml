@@ -1,0 +1,32 @@
+# The authorized owner list with the blind-test submitters' owners added (all but AX-10's "TBD"), so each
+# case has to be caught on its own merits rather than by the owner registry.
+business_owners:
+- Chief Compliance Officer
+- Chief Risk Officer
+- Chief of Staff
+- Controller
+- Director, Accounts Payable
+- Director, Cloud Operations
+- Director, Customer Care
+- Director, Finance Operations
+- Director, Governance, Risk and Compliance
+- Director, IT Service Desk
+- Director, Identity and Access Management
+- Director, Infrastructure
+- Director, Internal Audit
+- Director, Marketing
+- Director, Procurement
+- Director, Security Operations
+- Head of Business Intelligence
+- Head of Client Relationships
+- Head of Fraud Analytics
+- Head of Retail Branch Operations
+- Head of Wealth Analytics
+- Head of Wealth Client Service
+- Treasurer
+- VP, Card Risk
+- VP, Claims
+- VP, Engineering
+- VP, Talent Acquisition
+risk_approvers:
+- CISO

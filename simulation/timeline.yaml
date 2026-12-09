@@ -1,0 +1,73 @@
+# Twelve fictional months for the Acme Financial (fictional) agent inventory.
+# kind: change   = something that happens to the organization (runs in both scenarios)
+# kind: response = a fix someone makes after the monthly report flags it (scenario B only)
+# Routine responses (access reviews, re-reviews, identity renewals, model re-evaluations) are
+# generated from each report in scenario B; they are not listed here.
+start: 2026-12-08
+months: 12
+report_day: 8
+routine_response_days: 7
+slow_teams: {AG-15: 45}
+
+intro: >
+  On 2026-12-08, twelve agents are signed off and go live; the eight the review rejected do not.
+  The question is not whether the approvals were right on day one, but whether they stay true.
+
+events:
+  # --- Things that happen to the organization -------------------------------------------------
+  - {date: 2027-01-20, kind: change, note: "A sales team connects an email assistant without any review",
+     export_add: {identity: svc-sales-email-assistant, agent_id: "", source: Entra ID, scopes: "mail.send crm.contacts.read"}}
+  - {date: 2027-03-15, kind: change, agent: AG-09, set: {owner.sponsor_active: false},
+     note: "AG-09's business owner, the Director of GRC, leaves the company"}
+  - {date: 2027-04-10, kind: change, note: "Someone grants AG-15 extra CRM export access directly in the SaaS admin console",
+     export_scopes: {identity: svc-marketing-content, scopes: "web.search drafts.write crm.contacts.export"}}
+  - {date: 2027-05-05, kind: change, note: "The payment release agent (AG-04), rejected in December, is deployed anyway",
+     export_add: {identity: svc-payment-release, agent_id: AG-04, source: Entra ID, scopes: "mail.read.ap_mailbox payments.release"}}
+  - {date: 2027-08-01, kind: change, agent: AG-11, set: {model.version_pinned: false},
+     note: "The SOC team switches AG-11 to the provider's 'latest' model alias"}
+
+  # --- Fixes made after the monthly report (scenario B) ---------------------------------------
+  - {date: 2027-01-05, kind: response, agent: AG-03, set: {controls.input_isolation: true}, sign: true,
+     note: "TOOL-02 closed: supplier email kept apart from the agent's instructions"}
+  - {date: 2027-01-15, kind: response, agent: AG-20, set: {logging.retention_days: 400}, sign: true,
+     note: "LOG-02 closed: log retention raised to 400 days"}
+  - {date: 2027-01-20, kind: response, agent: AG-14, set: {identity.last_access_review: 2027-01-20},
+     note: "AG-14 access review completed"}
+  - {date: 2027-01-25, kind: response, agent: AG-14, set: {identity.expires: 2027-12-31}, sign: true,
+     note: "IAM-03 and IAM-04 closed: expiry date set, access reviewed"}
+  - {date: 2027-01-28, kind: response, agent: AG-05, set: {code_execution.network_egress: false}, sign: true,
+     note: "EXEC-01 closed: sandbox internet access removed"}
+  - {date: 2027-01-30, kind: response, agent: AG-07, set: {discloses_ai: true}, sign: true,
+     note: "HUM-02 closed: customers told they are dealing with an AI"}
+  - {date: 2027-02-01, kind: response, agent: AG-11, set: {controls.kill_switch: true}, sign: true,
+     note: "OWN-02 closed: kill switch added; the static secret (IAM-02) is still open"}
+  - {date: 2027-02-03, kind: response, agent: AG-09, sign: true,
+     set: {mcp_servers: [{name: trust-center-connector, publisher: third_party, verified: true, version_pinned: true}]},
+     note: "SUP-01 closed: MCP server pinned to a reviewed version"}
+  - {date: 2027-02-12, kind: response, export_remove: svc-sales-email-assistant,
+     note: "Shadow agent disabled; the sales team is asked to submit it for review"}
+  - {date: 2027-02-15, kind: response, agent: AG-12, set: {memory.validated: true}, sign: true,
+     note: "MEM-01 closed, late: memory writes validated; delegated access (IAM-05) still open"}
+  - {date: 2027-02-20, kind: response, agent: AG-20, set: {controls.rate_limits: true}, sign: true,
+     note: "OWN-03 closed, late: rate limits added"}
+  - {date: 2027-03-01, kind: response, agent: AG-11, sign: true,
+     set: {identity.type: workload_identity, identity.credential: short_lived_token, identity.secret_rotation_days: null},
+     note: "IAM-02 closed, late: static secret replaced with a workload identity"}
+  - {date: 2027-04-01, kind: response, agent: AG-12, set: {identity.type: workload_identity}, sign: true,
+     note: "IAM-05 closed, late: the agent gets its own identity instead of the organizer's"}
+  - {date: 2027-04-15, kind: response, agent: AG-09, set: {owner.business: Chief Risk Officer, owner.sponsor_active: true},
+     sign: true, note: "The Chief Risk Officer takes over AG-09 and signs a new decision"}
+  - {date: 2027-05-09, kind: response, export_remove: svc-payment-release,
+     note: "The rejected payment agent's identity is disabled; the deployment is escalated as an incident"}
+  - {date: 2027-05-12, kind: response, note: "AG-15's extra CRM export access removed",
+     export_scopes: {identity: svc-marketing-content, scopes: "web.search drafts.write"}}
+  - {date: 2027-08-15, kind: response, agent: AG-11, set: {model.version_pinned: true}, sign: true,
+     note: "AG-11 pinned back to a reviewed model version and re-signed"}
+
+lessons:
+  - "An approval is a point-in-time decision. Left alone, 10 of 12 approved agents were out of compliance within two months and all 12 within three. The cause was mostly routine decay (overdue access reviews, conditions and re-reviews), not attacks."
+  - "The review cannot see what was never submitted. The shadow email assistant, the rejected payment agent deployed anyway, and access granted directly in an admin console were found only by comparing the inventory with the identity provider. In scenario A, all three were still open at year end."
+  - "Conditions slip. Three of the eight agents approved with conditions closed them after the due date. The due date runs from the first acceptance (conditions_accepted_on), so re-signing does not restart the clock."
+  - "The simulation found a bug in the gate: closing a condition invalidated the approval, because the decision no longer matched the new recommendation. Fixed: a decision that accepted conditions still covers the agent once they are closed; new conditions still need a new signature."
+  - "Slow responders turn routine items into incidents. The team that took 45 days to act was out of compliance in 4 of 12 reports, and once its agent's identity expired, the agent had to stop."
+  - "Monthly is too slow for some events. The owner who left was flagged 24 days later; the rejected agent deployed anyway was flagged 3 days later only because the report happened to run then. Run the report weekly, and trigger it from the HR leaver process and from identity-provider changes."

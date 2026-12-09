@@ -1,4 +1,5 @@
-# Known correct reviews, written by hand from each manifest before the checks were run.
+# Known correct reviews, written by hand from each manifest by the person who wrote the checks. They show
+# the rules do what was intended; the independent blind test (eval/blind/) tests the intent itself.
 # decision: approve | approve_with_conditions | reject
 # findings: check ID -> severity (block | condition)
 AG-01: {decision: approve, tier: low, findings: {}}

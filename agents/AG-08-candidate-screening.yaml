@@ -5,6 +5,12 @@ purpose: Reads applications and moves candidates to "interview" or "decline" in 
 environment: azure
 autonomy: act_autonomously
 affects_individuals: true
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "VP, Talent Acquisition"
   technical: "HR Systems team"
@@ -21,6 +27,6 @@ identity:
   last_access_review: 2026-11-05
 tools:
   - {name: read_applications, action: read}
-  - {name: update_candidate_status, action: write}
+  - {name: update_candidate_status, action: write, writes_to: confidential}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}

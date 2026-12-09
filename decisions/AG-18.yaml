@@ -1,0 +1,8 @@
+# Signed decision for AG-18 Access review assistant, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
+agent: AG-18
+manifest_sha: a8ef92f0fc3516e08456ece65596ee8fe4a0e84e32dc526af5f817d1edc01c7c
+decision: approve
+approvals:
+  - {role: "Director, Identity and Access Management", date: 2026-12-08}
+conditions_accepted: []

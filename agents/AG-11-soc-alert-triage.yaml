@@ -4,6 +4,13 @@ name: SOC alert triage agent
 purpose: Groups related security alerts, adds context and opens an incident ticket for the on-call analyst.
 environment: azure
 autonomy: act_with_approval
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Director, Security Operations"
   technical: "Detection Engineering"
@@ -21,6 +28,6 @@ identity:
   last_access_review: 2026-11-25
 tools:
   - {name: read_alerts, action: read}
-  - {name: create_incident, action: write}
+  - {name: create_incident, action: write, writes_to: confidential}
 controls: {kill_switch: false, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}

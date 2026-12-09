@@ -3,7 +3,12 @@
   "agentreview_version": "0.1.0",
   "agent": "AG-17",
   "name": "Claims intake agent",
-  "manifest_sha": "e1d1d13bfbc7",
+  "manifest_sha": "1cac92330c0073c2bf0f66fa2bad780e73ea6225a7d6768ee28813b2f374b893",
+  "policy_sha": "1e7e9bef01d1",
+  "required_approvers": [
+    "VP, Claims",
+    "CISO"
+  ],
   "reviewed_on": "2026-12-08",
   "risk_tier": "high",
   "tier_reasons": [
@@ -15,7 +20,7 @@
   "conditions_due": null,
   "next_review": null,
   "residual_risk": "Not acceptable as designed: 1 blocking finding(s) must be fixed and the agent re-reviewed before go-live. No one can accept these risks on the agent's behalf.",
-  "summary": "Claims intake agent is a high-risk agent: reads restricted data, and the recommendation is to reject [DECISION]. It cannot go live until these are fixed: no open exfiltration path [DATA-01].",
+  "summary": "Claims intake agent is a high-risk agent: reads restricted data, and the recommendation is to reject [DECISION]. Must be fixed first: no open exfiltration path [DATA-01].",
   "summary_source": "template",
   "findings": [
     {

@@ -36,7 +36,8 @@ def decision_record(r: Review, organization: str) -> str:
         f"| Risk tier | {r.tier.capitalize()}: {', '.join(r.tier_reasons)} |",
         f"| Decision owner (accepts the risk) | {r.decision_owner} |",
         f"| Conditions owner (makes the fixes) | {r.conditions_owner} |",
-        f"| Reviewed | {r.reviewed_on}, manifest version `{m.sha}` |",
+        f"| Reviewed | {r.reviewed_on}, design version `{m.sha}`, policy version `{r.policy_sha}` |",
+        f"| Must sign before go-live | {', '.join(r.required_approvers) if r.recommendation != REJECT else 'n/a: fix and resubmit'} |",
         f"| Conditions due | {r.conditions_due or 'n/a'} |",
         f"| Next review | {r.next_review or 'after the blocking findings are fixed'} |",
         "",
@@ -79,32 +80,55 @@ def decision_record(r: Review, organization: str) -> str:
             "",
         ]
     lines += ["## Residual risk", "", r.residual_risk, ""]
-    if r.recommendation == CONDITIONS:
+    if r.recommendation != REJECT:
         lines += ["## Decision", "",
-                  f"{r.decision_owner} records the decision in `decisions/{m.id}.yaml`:", "", "```yaml",
-                  f"agent: {m.id}", f"manifest_sha: {m.sha}", f"decision: {CONDITIONS}",
-                  f"decided_by: {r.decision_owner}", "decided_on: YYYY-MM-DD",
-                  "conditions_accepted: [" + ", ".join(sorted({f.id for f in r.conditions})) + "]", "```", ""]
+                  f"No agent goes live on a recommendation alone. {' and '.join(r.required_approvers)} sign(s) in "
+                  f"`decisions/{m.id}.yaml`:", "", "```yaml",
+                  f"agent: {m.id}", f"manifest_sha: {m.sha}", f"decision: {r.recommendation}", "approvals:"]
+        lines += [f"  - {{role: \"{a}\", date: YYYY-MM-DD}}" for a in r.required_approvers]
+        lines += ["conditions_accepted: [" + ", ".join(sorted({f.id for f in r.conditions})) + "]", "```", ""]
     for note in r.notes:
         lines += [f"> {note}", ""]
     lines.append(f"_agentreview {__version__}. Every finding cites the manifest fields it relied on._")
     return "\n".join(lines) + "\n"
 
 
-def pr_comment(results: list[tuple[Review, bool, str]]) -> str:
+def md_safe(text) -> str:
+    """Submitter-written text, made inert in a pull-request comment: no tables broken, no HTML, no
+    links or images, no @mentions."""
+    text = " ".join(str(text).split())
+    for ch, rep in (("\\", "\\\\"), ("|", "\\|"), ("<", "&lt;"), (">", "&gt;"), ("`", "'"),
+                    ("[", "\\["), ("]", "\\]"), ("!", "\\!"), ("*", "\\*"), ("_", "\\_")):
+        text = text.replace(ch, rep)
+    return text.replace("@", "@\u200b")
+
+
+def pr_comment(results: list[tuple[Review, bool, str]], removals: list[tuple[str, str, bool, str]] = (),
+               notices: list[str] = (), blocked: bool | None = None) -> str:
     """One comment per pull request, covering every changed agent."""
-    allowed_all = all(ok for _, ok, _ in results)
+    allowed_all = all(ok for _, ok, _ in results) and all(ok for *_, ok, _ in removals)
+    if blocked is not None:
+        allowed_all = allowed_all and not blocked
     lines = ["<!-- agentreview -->",
              f"## AI agent security review: {'✅ may merge' if allowed_all else '⛔ blocked'}", ""]
-    lines += ["| Agent | Recommendation | Risk | Blocking | Conditions | Can go live? |", "|---|---|---|---|---|---|"]
+    for n in notices:
+        lines += [f"> {n}", ""]
+    if results:
+        lines += ["| Agent | Recommendation | Risk | Blocking | Conditions | Can go live? |",
+                  "|---|---|---|---|---|---|"]
     for r, ok, why in results:
-        lines.append(f"| {r.manifest.id} {r.manifest.name} | {ICON[r.recommendation]} {LABEL[r.recommendation]} | "
-                     f"{r.tier} | {len(r.blocking)} | {len(r.conditions)} | {'Yes' if ok else 'No'}: {why} |")
+        lines.append(f"| {md_safe(r.manifest.id)} {md_safe(r.manifest.name)} | {ICON[r.recommendation]} "
+                     f"{LABEL[r.recommendation]} | {r.tier} | {len(r.blocking)} | {len(r.conditions)} | "
+                     f"{'Yes' if ok else 'No'}: {md_safe(why)} |")
+    if removals:
+        lines += ["", "| Removed agent | Can be removed? |", "|---|---|"]
+        lines += [f"| {md_safe(i)} {md_safe(name)} | {'Yes' if ok else 'No'}: {md_safe(why)} |"
+                  for i, name, ok, why in removals]
     for r, ok, why in results:
-        lines += ["", f"### {r.manifest.id} {r.manifest.name}", "", r.summary, ""]
+        lines += ["", f"### {md_safe(r.manifest.id)} {md_safe(r.manifest.name)}", "", md_safe(r.summary), ""]
         for f in sorted(r.findings, key=lambda f: (f.severity != "block", f.id)):
             lines.append(f"- **{f.id} {f.check.title}** ({SEV[f.severity].lower()}, "
-                         f"{', '.join(f.check.owasp)}): {f.detail}")
+                         f"{', '.join(f.check.owasp) or 'no OWASP item'}): {md_safe(f.detail)}")
     lines += ["", "_Rules decide the outcome; the decision owner signs it. Full records: `agentreview review`._"]
     return "\n".join(lines) + "\n"
 
@@ -139,6 +163,7 @@ def record_json(r: Review) -> str:
     return json.dumps({
         "schema": "agentreview.decision/1", "agentreview_version": __version__,
         "agent": r.manifest.id, "name": r.manifest.name, "manifest_sha": r.manifest.sha,
+        "policy_sha": r.policy_sha, "required_approvers": list(r.required_approvers),
         "reviewed_on": r.reviewed_on.isoformat(), "risk_tier": r.tier, "tier_reasons": list(r.tier_reasons),
         "recommendation": r.recommendation, "decision_owner": r.decision_owner,
         "conditions_owner": r.conditions_owner,
