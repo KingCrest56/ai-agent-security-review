@@ -1,0 +1,27 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+# Submitted in a demo pull request to show a design approved with conditions, then signed by its owner.
+id: AG-22
+name: Vendor onboarding assistant
+purpose: Reads new-vendor forms, drafts the vendor record for procurement to check, and emails the vendor a welcome pack once procurement approves.
+environment: on_prem
+autonomy: act_with_approval
+owner:
+  business: "Director, Procurement"
+  technical: "ERP Integration team"
+  sponsor_active: true
+data:
+  - {name: Vendor forms and tax details, classification: confidential, personal_data: true}
+untrusted_inputs: [uploaded_documents]
+identity:
+  type: service_account
+  credential: static_secret
+  secret_rotation_days: 60
+  scopes: [vendor_forms.read, vendor_records.draft, mail.send.vendor_contacts]
+  standing_admin: false
+  last_access_review: 2026-11-30
+tools:
+  - {name: read_vendor_form, action: read}
+  - {name: draft_vendor_record, action: write}
+  - {name: send_welcome_pack, action: external_send, requires_human_approval: true, allowlist: [registered-vendor-contacts]}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
+logging: {tool_calls: true, prompts: true, retention_days: 400}
