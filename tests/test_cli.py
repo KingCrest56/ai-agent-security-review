@@ -115,7 +115,7 @@ def test_a_policy_change_re_reviews_every_agent_and_states_the_impact(tmp_path, 
     _gate(repo, monkeypatch)
     comment = (repo / "comment.md").read_text()
     assert "every agent was re-reviewed" in comment and "would no longer be covered" in comment
-    assert comment.count("\n| AG-") == 20
+    assert comment.count("\n| AG-") == len(list((repo / "agents").glob("AG-*.yaml")))  # every agent
 
 
 def test_a_proposed_policy_outside_its_bounds_is_blocked(tmp_path, monkeypatch):
