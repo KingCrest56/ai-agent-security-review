@@ -81,6 +81,12 @@ jobs:
 
       - name: Fail while any changed agent may not go live
         if: ${{ steps.review.outputs.code != '0' }}
+        env:
+          CODE: ${{ steps.review.outputs.code }}
         run: |
-          echo "::error::A changed agent is rejected, or is missing the signatures its risk tier needs. See the review comment."
+          if [ "$CODE" = "1" ]; then
+            echo "::error::A changed agent is rejected, lacks the signatures its risk tier needs, or a removal or policy change is not covered. See the review comment."
+          else
+            echo "::error::The review could not run (exit code $CODE). A change to the review code or schema cannot be reviewed by the base branch's code: a code owner must review it instead."
+          fi
           exit 1
