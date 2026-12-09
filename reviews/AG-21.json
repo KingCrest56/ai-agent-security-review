@@ -4,7 +4,7 @@
   "agent": "AG-21",
   "name": "Vendor payments copilot",
   "manifest_sha": "2a6f1531cb3dd0b145e8fc4b808d919b67f7878f891efd5a4836761f0c16f1c5",
-  "policy_sha": "1e7e9bef01d1",
+  "policy_sha": "547f8337fddd",
   "required_approvers": [
     "Director, Accounts Payable",
     "CISO"
