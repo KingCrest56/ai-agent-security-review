@@ -16,7 +16,7 @@
 | [AG-10 Cloud cost optimizer](AG-10.md) | aws | medium | 🟢 Approve | none |
 | [AG-11 SOC alert triage agent](AG-11.md) | azure | medium | 🟡 Approve with conditions | IAM-02, OWN-02 |
 | [AG-12 Meeting notes agent](AG-12.md) | saas | medium | 🟡 Approve with conditions | IAM-05, MEM-01 |
-| [AG-13 Month-end close orchestrator](AG-13.md) | azure | medium | 🔴 Reject | A2A-01 |
+| [AG-13 Month-end close orchestrator](AG-13.md) | azure | medium | 🔴 Reject | A2A-01, A2A-01, A2A-01 |
 | [AG-14 Treasury reconciliation agent](AG-14.md) | on_prem | medium | 🟡 Approve with conditions | IAM-03, IAM-04 |
 | [AG-15 Marketing content agent](AG-15.md) | saas | medium | 🟢 Approve | none |
 | [AG-16 Developer issue assistant](AG-16.md) | aws | medium | 🔴 Reject | SUP-01 |

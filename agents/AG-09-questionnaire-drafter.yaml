@@ -4,6 +4,13 @@ name: Security questionnaire drafter
 purpose: Drafts answers to customer security questionnaires from approved evidence; GRC approves before anything goes to the customer.
 environment: azure
 autonomy: act_with_approval
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Director, Governance, Risk and Compliance"
   technical: "GRC Engineering"
@@ -20,7 +27,7 @@ identity:
   last_access_review: 2026-11-12
 tools:
   - {name: search_evidence, action: read}
-  - {name: save_draft, action: write}
+  - {name: save_draft, action: write, writes_to: confidential}
   - {name: upload_to_customer_portal, action: external_send, requires_human_approval: true, allowlist: [customer-portal]}
 mcp_servers:
   - {name: trust-center-connector, publisher: third_party, verified: true, version_pinned: false}

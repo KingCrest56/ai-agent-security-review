@@ -1,0 +1,8 @@
+# Signed decision for AG-01 Policy Q&A assistant, for this exact version of the design.
+# Synthetic example. If the design changes, this decision no longer applies.
+agent: AG-01
+manifest_sha: d26498c2cdfd3242080de9ac3e04e6e52d7ba8f66c58ac75c312c1a73ae72bf0
+decision: approve
+approvals:
+  - {role: "Chief Compliance Officer", date: 2026-12-08}
+conditions_accepted: []

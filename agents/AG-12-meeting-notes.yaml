@@ -4,6 +4,13 @@ name: Meeting notes agent
 purpose: Joins client meetings as the organizer, writes notes and action items, and remembers context for the next meeting.
 environment: saas
 autonomy: act_autonomously
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Head of Client Relationships"
   technical: "Collaboration Platform team"
@@ -20,7 +27,7 @@ identity:
   last_access_review: 2026-11-08
 tools:
   - {name: read_transcript, action: read}
-  - {name: publish_notes, action: write}
+  - {name: publish_notes, action: write, writes_to: confidential}
 memory: {persistent: true, writes_from_untrusted: true, validated: false}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}

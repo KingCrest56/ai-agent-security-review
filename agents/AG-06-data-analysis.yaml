@@ -4,6 +4,13 @@ name: Transaction analysis agent
 purpose: Answers analysts' questions about customer transactions by writing and running Python against the data warehouse.
 environment: aws
 autonomy: act_autonomously
+affects_individuals: false
+customer_facing: false
+model:
+  provider: Approved LLM provider (fictional)
+  name: general-model@2026-10
+  version_pinned: true
+  last_evaluated: 2026-11-02
 owner:
   business: "Head of Fraud Analytics"
   technical: "Data Platform team"
@@ -20,7 +27,7 @@ identity:
   last_access_review: 2026-11-18
 tools:
   - {name: query_warehouse, action: read}
-  - {name: save_report, action: write}
+  - {name: save_report, action: write, writes_to: confidential}
 code_execution: {enabled: true, sandboxed: false, network_egress: false}
 controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}

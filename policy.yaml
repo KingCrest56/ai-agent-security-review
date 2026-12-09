@@ -15,3 +15,38 @@ review_every_days:                  # when an approved agent comes back for revi
   high: 90
   medium: 180
   low: 365
+max_days_since_model_evaluation: 365  # the model behind each agent is re-evaluated at least yearly
+identity_expiry_warning_days: 30     # the status report warns this long before an identity expires
+
+acceptance_authority:               # who must sign before an agent goes live, by risk tier
+  high: [business_owner, CISO]
+  medium: [business_owner]
+  low: [business_owner]
+max_identity_lifetime_days: 400      # an agent identity is renewed through review at least this often
+
+privileged_scope_patterns:          # any scope containing one of these (case-insensitive) is administrative
+  - "*"
+  - admin
+  - readwrite.all
+  - fullcontrol
+  - rolemanagement
+  - directory.readwrite
+  - roles/owner
+  - roles/editor
+  - poweruseraccess
+  - iam:pass
+  - domain admins
+
+# What an identity's scopes let it do, whatever its tools say. A scope that grants one of these
+# capabilities needs a declared tool with that action, so its approval step can be checked.
+scope_capabilities:
+  payment: [payment, payout, disburse, wire, funds.transfer]
+  external_send: [mail.send, sms.send, upload, post_message]
+  delete: [delete, purge]
+  identity_admin: [password_reset, unlock_account, role_assignment, group.member]
+  call_agent: [.invoke, agent.call, agents.run]
+
+# Systems the data catalogue classes as restricted. A write scope on one of them makes the agent's
+# record changes restricted, whatever classification the manifest gives them.
+restricted_systems: [bank, vendor_master, payroll, credit_limit, beneficiar]
+write_scope_markers: [write, update, modify, ".set", "_set"]

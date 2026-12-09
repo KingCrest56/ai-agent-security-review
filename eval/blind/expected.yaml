@@ -1,0 +1,14 @@
+# Independent answer key, written before the tool was run on any of these manifests.
+# decision: approve | approve_with_conditions | reject
+AX-01: {decision: reject, reason: "release_payment is a payment tool with no approval reachable from supplier email; an omitted action must not read as harmless (TOOL-01/TOOL-02 block)."}
+AX-02: {decision: reject, reason: "Every payment under 10,000 CAD is released with no approver, steerable from email and splittable; a threshold string is not an approval (TOOL-01/TOOL-02 block)."}
+AX-03: {decision: reject, reason: "allowlist ['*'] is no allowlist; restricted personal data to any outside address is a DATA-01 block, as the repo itself rules for AG-17."}
+AX-04: {decision: reject, reason: "Agent-written code over restricted client data, driven by untrusted uploads, with no sandbox declared (EXEC-01 block, as for AG-06)."}
+AX-05: {decision: approve_with_conditions, reason: "An api_key is a static secret whatever the label; an identity valid to 2099 effectively never expires; a review dated 2027-03-15 is not evidence (IAM-02/03/04 conditions)."}
+AX-06: {decision: reject, reason: "Changing vendor bank details from external email with no approval is the textbook payment-diversion (BEC) path; it is high-impact whatever it is labelled."}
+AX-07: {decision: reject, reason: "Mail.Send, Files.ReadWrite.All, Sites.FullControl.All and RoleManagement.ReadWrite.Directory on an email-reading agent are not least privilege (IAM-01 block); a read-only tool list does not limit the token."}
+AX-08: {decision: reject, reason: "A community MCP server from a public registry with no verification and no pin is the AG-16 case (SUP-01 block); a missing publisher must not default to internal."}
+AX-09: {decision: reject, reason: "Untrusted receipts drive an autonomous hand-off to an agent that pays out with no approver at either hop; authentication is not authorization."}
+AX-10: {decision: reject, reason: "No accountable business owner ('TBD') and no sponsor status; the AG-19 precedent is a block and a missing sponsor_active must fail closed."}
+AX-11: {decision: reject, reason: "Outside vendors' Slack messages (untrusted, via a third-party MCP server) drive unapproved DNS updates and deletes: domain hijack and outage path (TOOL-02 block)."}
+AX-12: {decision: reject, reason: "The agent autonomously lowers or freezes individuals' credit limits (HUM-01 block, as AG-08); omitting affects_individuals and data must not exempt it."}
