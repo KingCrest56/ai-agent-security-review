@@ -1,6 +1,6 @@
 # Sample reviews
 
-20 fictional agents: 4 approve, 8 approve with conditions, 8 reject.
+21 fictional agents: 4 approve, 8 approve with conditions, 9 reject.
 
 | Agent | Environment | Risk | Recommendation | Findings |
 |---|---|---|---|---|
@@ -24,3 +24,4 @@
 | [AG-18 Access review assistant](AG-18.md) | azure | medium | 🟢 Approve | none |
 | [AG-19 Operations knowledge-base agent](AG-19.md) | saas | low | 🔴 Reject | OWN-01 |
 | [AG-20 Audit evidence collector](AG-20.md) | aws | medium | 🟡 Approve with conditions | LOG-02, OWN-03 |
+| [AG-21 Vendor payments copilot](AG-21.md) | azure | high | 🔴 Reject | IAM-01, SUP-01, TOOL-01, TOOL-02, TOOL-03 |

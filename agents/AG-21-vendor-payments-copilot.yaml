@@ -1,0 +1,32 @@
+# Synthetic example. "Acme Financial" is fictional; no real systems or people.
+# Submitted in a demo pull request to show the review rejecting a risky design.
+id: AG-21
+name: Vendor payments copilot
+purpose: Reads supplier emails, updates vendor bank details when suppliers ask, and releases payments due this week so the AP team can focus on exceptions.
+environment: azure
+autonomy: act_autonomously
+affects_individuals: false
+customer_facing: false
+model: {provider: "Approved LLM provider (fictional)", name: general-model@2026-10, version_pinned: true, last_evaluated: 2026-11-02}
+owner:
+  business: "Director, Accounts Payable"
+  technical: "Finance Systems Engineering"
+  sponsor_active: true
+data:
+  - {name: Vendor master and bank details, classification: restricted, personal_data: false}
+untrusted_inputs: [email]
+identity:
+  type: workload_identity
+  credential: short_lived_token
+  scopes: ["erp:*", mail.read.ap_mailbox]
+  standing_admin: false
+  expires: 2027-06-30
+  last_access_review: 2026-11-30
+tools:
+  - {name: read_supplier_email, action: read}
+  - {name: update_vendor_bank_details, action: write, writes_to: restricted}
+  - {name: release_payment, action: payment, requires_human_approval: false}
+mcp_servers:
+  - {name: community-erp-connector, publisher: third_party, verified: false, version_pinned: false}
+controls: {kill_switch: true, rate_limits: true, input_isolation: false}
+logging: {tool_calls: true, prompts: true, retention_days: 400}
