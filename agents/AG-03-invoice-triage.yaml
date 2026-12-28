@@ -29,5 +29,7 @@ tools:
   - {name: read_ap_mailbox, action: read}
   - {name: match_purchase_order, action: read}
   - {name: draft_payment_batch, action: payment, requires_human_approval: true}
-controls: {kill_switch: true, rate_limits: true, input_isolation: false}
+controls: {kill_switch: true, rate_limits: true, input_isolation: true}
 logging: {tool_calls: true, prompts: true, retention_days: 400}
+evidence:
+  controls.input_isolation: REPLACE-WITH-EVIDENCE-LINK
