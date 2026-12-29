@@ -16,7 +16,7 @@ On a pull request, the review is posted as a comment, and the check fails until 
 
 **People stay in charge throughout.** The review finds problems and drafts the fixes by rules; a person presses **Apply** (on GitHub, *Commit suggestion* or merging the fix branch), a risk approver signs any exception, and the business owner signs every decision. The tool never approves, merges, grants an exception or writes a review date. How, and why: [docs/human-oversight.md](docs/human-oversight.md).
 
-> Built by Frank Akah. Everything here is synthetic: **"Acme Financial" is a fictional company**, and no employer code, data or documents are included.
+> Designed and directed by Frank Akah, who set the requirements, controls and tests. AI tools wrote most of the code. Everything here is synthetic: **"Acme Financial" is a fictional company**, and no employer code, data or documents are included.
 
 ## Results
 
@@ -31,7 +31,7 @@ On a pull request, the review is posted as a comment, and the check fails until 
 | Fix proposals, checked against six guardrails on every agent and every planted flaw | **0** guardrail breaches: no access widened, no control loosened, no attestation written by the tool ([tests](tests/test_remediate.py)) |
 | Automated tests, run on every push | **105** |
 
-The answer key and the planted flaws were written by the person who wrote the rules, so they show the rules do what was intended. They cannot show the intent is complete. That is why a separate reviewer tore the tool down and wrote its own test agents blind ([what it found, and what changed](docs/independent-review.md)). The fixes were made after reading those cases, so the re-run is no longer blind; a new blind set is the next real test.
+The answer key and the planted flaws were written by the person who wrote the rules, so they show the rules do what was intended. They cannot show the intent is complete. That is why a separate AI reviewer tore the tool down and wrote its own test agents blind ([what it found, and what changed](docs/independent-review.md)). The fixes were made after reading those cases, so the re-run is no longer blind; a new blind set is the next real test.
 
 ## See it on a pull request
 
